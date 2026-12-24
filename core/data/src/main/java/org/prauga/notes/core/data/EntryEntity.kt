@@ -49,4 +49,5 @@ data class EntryEntity(
     val sequence: Int,
     @ColumnInfo(name = "parent_uid", defaultValue = "NULL") val parentUid: String? = null,
     @ColumnInfo(defaultValue = "NULL") val rrule: String? = null,
+    @ColumnInfo(name = "deleted_at", defaultValue = "NULL") val deletedAt: Long? = null,
 )

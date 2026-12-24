@@ -37,6 +37,7 @@ internal fun Entry.toEntity() =
         sequence = sequence,
         parentUid = parentUid,
         rrule = rrule,
+        deletedAt = deletedAt?.toEpochMilli(),
     )
 
 internal fun EntryWithRelations.toModel() =
@@ -61,6 +62,7 @@ internal fun EntryWithRelations.toModel() =
         sequence = entry.sequence,
         parentUid = entry.parentUid,
         rrule = entry.rrule,
+        deletedAt = entry.deletedAt?.let(Instant::ofEpochMilli),
         alarms = alarms.map { Alarm(it.minutesBefore) }.sortedBy { it.minutesBefore },
         attachments =
             attachments.sortedBy { it.position }.map { Attachment(it.uri, it.mimeType, it.name) },

@@ -19,6 +19,7 @@ interface CollectionDao {
                COUNT(entries.id) AS count
         FROM collections LEFT JOIN entries
           ON entries.collection_id = collections.id AND entries.component = :component
+          AND entries.deleted_at IS NULL
         GROUP BY collections.id ORDER BY collections.id
         """
     )

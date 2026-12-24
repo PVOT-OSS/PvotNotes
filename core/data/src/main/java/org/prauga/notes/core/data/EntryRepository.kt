@@ -4,6 +4,7 @@
 package org.prauga.notes.core.data
 
 import java.time.Clock
+import java.time.Duration
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -103,6 +104,30 @@ class EntryRepository(
     suspend fun delete(id: Long) {
         val entry = entries.getById(id)?.entry ?: return
         entries.deleteWithChildren(entry.id, entry.uid)
+    }
+
+    fun observeDeleted(component: Component): Flow<List<Entry>> =
+        entries.observeDeleted(component.name).map { list -> list.map { it.toModel() } }
+
+    suspend fun moveToTrash(id: Long) {
+        val entry = entries.getById(id)?.entry ?: return
+        entries.setDeleted(entry.id, entry.uid, clock.millis())
+    }
+
+    suspend fun restore(id: Long) {
+        val entry = entries.getById(id)?.entry ?: return
+        entries.setDeleted(entry.id, entry.uid, null)
+    }
+
+    suspend fun emptyTrash(component: Component) = purgeDeletedBefore(component, Long.MAX_VALUE)
+
+    suspend fun purgeTrash(component: Component, keepFor: Duration) =
+        purgeDeletedBefore(component, clock.millis() - keepFor.toMillis())
+
+    private suspend fun purgeDeletedBefore(component: Component, before: Long) {
+        entries.getDeletedBefore(component.name, before).forEach {
+            entries.deleteWithChildren(it.id, it.uid)
+        }
     }
 
     fun observeChildren(parentUid: String): Flow<List<Entry>> =

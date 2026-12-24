@@ -26,6 +26,7 @@ data class Entry(
     val sequence: Int = 0,
     val parentUid: String? = null,
     val rrule: String? = null,
+    val deletedAt: Instant? = null,
     val alarms: List<Alarm> = emptyList(),
     val attachments: List<Attachment> = emptyList(),
 )

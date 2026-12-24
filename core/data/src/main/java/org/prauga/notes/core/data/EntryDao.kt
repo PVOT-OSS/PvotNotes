@@ -21,6 +21,7 @@ interface EntryDao {
           AND (:category IS NULL OR id IN (SELECT entry_id FROM categories WHERE name = :category))
           AND (:match IS NULL OR rowid IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH :match))
           AND (:topLevelOnly = 0 OR parent_uid IS NULL)
+          AND deleted_at IS NULL
         ORDER BY last_modified DESC
         """
     )
@@ -50,6 +51,7 @@ interface EntryDao {
         JOIN entries ON entries.id = categories.entry_id
         WHERE entries.component = :component
           AND (:collectionId IS NULL OR entries.collection_id = :collectionId)
+          AND entries.deleted_at IS NULL
         GROUP BY categories.name ORDER BY categories.name COLLATE NOCASE
         """
     )
@@ -86,11 +88,33 @@ interface EntryDao {
     @Query(
         """
         SELECT * FROM entries
-        WHERE component = :component AND completed IS NULL
+        WHERE component = :component AND completed IS NULL AND deleted_at IS NULL
           AND id IN (SELECT entry_id FROM alarms)
         """
     )
     suspend fun getOpenWithAlarms(component: String): List<EntryWithRelations>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM entries
+        WHERE component = :component AND deleted_at IS NOT NULL AND parent_uid IS NULL
+        ORDER BY deleted_at DESC
+        """
+    )
+    fun observeDeleted(component: String): Flow<List<EntryWithRelations>>
+
+    @Query("UPDATE entries SET deleted_at = :deletedAt WHERE id = :id OR parent_uid = :uid")
+    suspend fun setDeleted(id: Long, uid: String, deletedAt: Long?)
+
+    @Query(
+        """
+        SELECT * FROM entries
+        WHERE component = :component AND parent_uid IS NULL
+          AND deleted_at IS NOT NULL AND deleted_at < :before
+        """
+    )
+    suspend fun getDeletedBefore(component: String, before: Long): List<EntryEntity>
 
     @Transaction
     suspend fun save(

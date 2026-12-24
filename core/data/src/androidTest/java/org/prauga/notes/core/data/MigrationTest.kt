@@ -42,6 +42,24 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun keepsNotesFromVersionTwoOutOfTheTrash() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL("INSERT INTO collections (id, name, color) VALUES (1, 'Notes', NULL)")
+            db.execSQL(
+                "INSERT INTO entries (id, uid, component, collection_id, summary, description, created," +
+                    " last_modified, sequence) VALUES (1, 'u1', 'VJOURNAL', 1, 'Kept', 'body', 0, 0, 0)"
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+            db.query("SELECT summary, deleted_at FROM entries WHERE id = 1").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Kept", c.getString(0))
+                assertTrue(c.isNull(1))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }
