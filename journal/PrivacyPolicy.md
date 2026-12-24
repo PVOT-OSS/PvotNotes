@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Privacy Policy — Journal
 
-_Effective 14 November 2026_
+_Effective 25 December 2026_
 
 Journal (package `org.prauga.journal`) is a diary app published by Saalim Quadri for PVOT-OSS. This
 policy explains what the app does with your data.
@@ -36,6 +36,12 @@ If you turn on Android's device backup, Android may include your entries, their 
 app's setting in your device backup or in a transfer to a new device (for example, Google's backup
 on most devices), under the terms of that backup service. The app itself never sends them anywhere.
 You can turn backup off in your device's settings.
+
+You can also back up your entries and their photos with a backup app that uses the open Pvot Cloud contract, such as
+Pvot Cloud. The app first asks you to allow that backup app, showing its name and certificate; after
+that, the backup app can copy the app's data into its own encrypted backup and put it back when you
+restore. Where that backup is stored is chosen in the backup app. You can stop it at any time in the
+backup app.
 
 ## Sharing
 

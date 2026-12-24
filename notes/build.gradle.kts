@@ -23,6 +23,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.pvot.cloud.sdk.agent)
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
     implementation(libs.pvot.design.system)
