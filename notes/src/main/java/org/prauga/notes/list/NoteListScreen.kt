@@ -61,6 +61,7 @@ import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlinx.coroutines.flow.filterNotNull
 import org.prauga.notes.R
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
@@ -76,16 +77,22 @@ internal fun NoteListScreen(
     onOpenCollections: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val trashedNote by viewModel.trashedNote.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val message = stringResource(R.string.note_moved_to_trash)
     val undo = stringResource(R.string.undo)
-    LaunchedEffect(trashedNote) {
-        val id = trashedNote ?: return@LaunchedEffect
-        viewModel.onEvent(NoteListEvent.TrashNoticeShown(id))
-        val result =
-            snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
-        if (result == SnackbarResult.ActionPerformed) viewModel.onEvent(NoteListEvent.UndoTrash(id))
+    LaunchedEffect(viewModel) {
+        viewModel.trashedNote.filterNotNull().collect { id ->
+            viewModel.onEvent(NoteListEvent.TrashNoticeShown(id))
+            val result =
+                snackbar.showSnackbar(
+                    message,
+                    actionLabel = undo,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(NoteListEvent.UndoTrash(id))
+            }
+        }
     }
     when (val current = state) {
         UiState.Loading -> PvotLoadingContent()
