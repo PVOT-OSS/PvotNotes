@@ -46,6 +46,22 @@
     <string name="share">Share</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
-    <string name="delete_note_title">Delete this note?</string>
-    <string name="delete_note_message">It will be removed from this device.</string>
+    <string name="note_moved_to_trash">Note moved to Recently deleted</string>
+    <string name="undo">Undo</string>
+    <string name="recently_deleted">Recently deleted</string>
+    <string name="trash_explanation">Deleted notes stay here for 30 days, then they are deleted forever.</string>
+    <string name="no_deleted_notes">No recently deleted notes</string>
+    <string name="restore">Restore</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="empty_trash">Empty Recently deleted</string>
+    <string name="empty_trash_title">Delete all these notes forever?</string>
+    <plurals name="empty_trash_message">
+        <item quantity="one">%d note will be deleted. You can\'t undo this.</item>
+        <item quantity="other">%d notes will be deleted. You can\'t undo this.</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <string name="untitled_note">Untitled note</string>
 </resources>

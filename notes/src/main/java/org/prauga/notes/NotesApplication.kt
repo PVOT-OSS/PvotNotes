@@ -9,7 +9,11 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.database.sqlite.SQLiteException
 import android.graphics.drawable.Icon
+import kotlinx.coroutines.launch
+import org.prauga.notes.core.model.Component
+import org.prauga.notes.trash.TrashPolicy
 import timber.log.Timber
 
 class NotesApplication : Application() {
@@ -28,6 +32,13 @@ class NotesApplication : Application() {
                 )
                 .build()
         getSystemService(ShortcutManager::class.java)?.dynamicShortcuts = listOf(newNote)
+        container.applicationScope.launch {
+            try {
+                container.repository.purgeTrash(Component.VJOURNAL, TrashPolicy.KeepFor)
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't purge old deleted notes")
+            }
+        }
     }
 
     companion object {

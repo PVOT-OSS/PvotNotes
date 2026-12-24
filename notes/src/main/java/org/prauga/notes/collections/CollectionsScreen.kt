@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +49,11 @@ import org.prauga.notes.core.ui.EntryColorRow
 private data class CollectionDraft(val id: Long = 0, val name: String = "", val color: Int? = null)
 
 @Composable
-internal fun CollectionsScreen(viewModel: CollectionsViewModel, onBack: () -> Unit) {
+internal fun CollectionsScreen(
+    viewModel: CollectionsViewModel,
+    onBack: () -> Unit,
+    onOpenTrash: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (val current = state) {
         UiState.Loading -> PvotLoadingContent()
@@ -58,16 +63,19 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, onBack: () -> Un
                 message = stringResource(R.string.error_message),
                 onRetry = { viewModel.onEvent(CollectionsEvent.Retry) },
             )
-        is UiState.Success -> CollectionsContent(current.data, viewModel::onEvent, onBack)
+        is UiState.Success ->
+            CollectionsContent(current.data, viewModel::onEvent, onBack, onOpenTrash)
     }
 }
 
 @Composable
 private fun CollectionsContent(
-    collections: List<CollectionCount>,
+    state: CollectionsState,
     onEvent: (CollectionsEvent) -> Unit,
     onBack: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
+    val collections = state.collections
     var draft by remember { mutableStateOf<CollectionDraft?>(null) }
     var deleting by remember { mutableStateOf<CollectionCount?>(null) }
 
@@ -133,6 +141,29 @@ private fun CollectionsContent(
                                 },
                             )
                         }
+                    }
+                }
+            }
+            item {
+                PvotListGroup(modifier = Modifier.padding(top = PvotSpacing.L)) {
+                    item {
+                        PvotListRow(
+                            title = stringResource(R.string.recently_deleted),
+                            supportingText =
+                                pluralStringResource(
+                                    R.plurals.note_count,
+                                    state.deletedCount,
+                                    state.deletedCount,
+                                ),
+                            leading = {
+                                Icon(
+                                    painterResource(R.drawable.ic_delete),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(AppDimens.IconL),
+                                )
+                            },
+                            onClick = onOpenTrash,
+                        )
                     }
                 }
             }

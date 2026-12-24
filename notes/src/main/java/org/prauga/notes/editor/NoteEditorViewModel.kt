@@ -29,6 +29,7 @@ import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.model.EntryCollection
 import org.prauga.notes.core.ui.markdown.MarkdownParser
+import org.prauga.notes.trash.RecentlyTrashed
 
 @OptIn(FlowPreview::class)
 internal class NoteEditorViewModel(
@@ -36,6 +37,7 @@ internal class NoteEditorViewModel(
     key: NoteEditor,
     defaultCollectionName: String,
     private val applicationScope: CoroutineScope,
+    private val recentlyTrashed: RecentlyTrashed,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val form = MutableStateFlow<NoteEditorState?>(null)
@@ -122,9 +124,19 @@ internal class NoteEditorViewModel(
     }
 
     private fun delete() {
+        if (deleted) return
         deleted = true
-        val id = entry?.id ?: 0L
-        applicationScope.launch { saveLock.withLock { if (id != 0L) repository.delete(id) } }
+        val base = entry
+        val state = form.value
+        applicationScope.launch {
+            saveLock.withLock {
+                val id = if (base != null && state != null) persist(base, state) else 0L
+                if (id != 0L) {
+                    repository.moveToTrash(id)
+                    recentlyTrashed.trashed(id)
+                }
+            }
+        }
         closed.trySend(NoteEditorEffect.Closed)
     }
 
@@ -157,23 +169,31 @@ internal class NoteEditorViewModel(
             val base = entry ?: return@withLock
             if (deleted) return@withLock
             val state = form.value ?: return@withLock
-            val updated =
-                base.copy(
-                    summary = state.title.trim(),
-                    description = state.body,
-                    categories = state.categories,
-                    color = state.color,
-                    collectionId = state.collectionId,
-                )
-            if (updated.id == 0L && updated.isBlank()) return@withLock
-            if (updated.id != 0L && updated == base) return@withLock
-            val id = repository.save(updated, newRevision = !revised)
+            val id = persist(base, state)
+            if (id == 0L) return@withLock
             savedStateHandle[KEY_ID] = id
-            revised = true
             val stored = repository.getEntry(id) ?: return@withLock
             entry = stored
             form.update { it?.copy(lastModified = stored.lastModified, saved = true) }
         }
+
+    private suspend fun persist(base: Entry, state: NoteEditorState): Long {
+        val updated = base.updatedWith(state)
+        if (updated.id == 0L && updated.isBlank()) return 0L
+        if (updated.id != 0L && updated == base) return updated.id
+        val id = repository.save(updated, newRevision = !revised)
+        revised = true
+        return id
+    }
+
+    private fun Entry.updatedWith(state: NoteEditorState) =
+        copy(
+            summary = state.title.trim(),
+            description = state.body,
+            categories = state.categories,
+            color = state.color,
+            collectionId = state.collectionId,
+        )
 
     private suspend fun initialCollection(requested: Long, defaultName: String): Long {
         val all = repository.observeCollections().first()

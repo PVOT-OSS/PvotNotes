@@ -22,13 +22,17 @@ import org.prauga.notes.NotesPreferences
 import org.prauga.notes.core.data.EntryFilter
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Component
+import org.prauga.notes.trash.RecentlyTrashed
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NoteListViewModel(
     private val repository: EntryRepository,
     private val preferences: NotesPreferences,
     private val defaultCollectionName: String,
+    private val recentlyTrashed: RecentlyTrashed,
 ) : ViewModel() {
+    val trashedNote: StateFlow<Long?> = recentlyTrashed.noteId
+
     private val controls = MutableStateFlow(ListControls())
     private val attempt = MutableStateFlow(0)
 
@@ -65,6 +69,8 @@ internal class NoteListViewModel(
                 controls.update { it.copy(category = event.category) }
             NoteListEvent.ToggleLayout -> toggleLayout()
             NoteListEvent.Retry -> attempt.update { it + 1 }
+            is NoteListEvent.UndoTrash -> viewModelScope.launch { repository.restore(event.id) }
+            is NoteListEvent.TrashNoticeShown -> recentlyTrashed.handled(event.id)
         }
     }
 

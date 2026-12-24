@@ -26,6 +26,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +54,7 @@ import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotCardDefaults
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
@@ -72,6 +76,17 @@ internal fun NoteListScreen(
     onOpenCollections: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val trashedNote by viewModel.trashedNote.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val message = stringResource(R.string.note_moved_to_trash)
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(trashedNote) {
+        val id = trashedNote ?: return@LaunchedEffect
+        viewModel.onEvent(NoteListEvent.TrashNoticeShown(id))
+        val result =
+            snackbar.showSnackbar(message, actionLabel = undo, duration = SnackbarDuration.Short)
+        if (result == SnackbarResult.ActionPerformed) viewModel.onEvent(NoteListEvent.UndoTrash(id))
+    }
     when (val current = state) {
         UiState.Loading -> PvotLoadingContent()
         is UiState.Error ->
@@ -83,6 +98,7 @@ internal fun NoteListScreen(
         is UiState.Success ->
             NoteListScaffold(
                 current.data,
+                snackbar,
                 viewModel::onEvent,
                 onOpenNote,
                 onNewNote,
@@ -94,6 +110,7 @@ internal fun NoteListScreen(
 @Composable
 private fun NoteListScaffold(
     state: NoteListState,
+    snackbar: SnackbarHostState,
     onEvent: (NoteListEvent) -> Unit,
     onOpenNote: (Long) -> Unit,
     onNewNote: (Long?) -> Unit,
@@ -131,6 +148,7 @@ private fun NoteListScaffold(
                 )
             }
         },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(
                 icon = painterResource(R.drawable.ic_add),

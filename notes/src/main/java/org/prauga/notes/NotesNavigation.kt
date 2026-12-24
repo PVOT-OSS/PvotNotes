@@ -21,6 +21,8 @@ import org.prauga.notes.editor.NoteEditorScreen
 import org.prauga.notes.editor.NoteEditorViewModel
 import org.prauga.notes.list.NoteListScreen
 import org.prauga.notes.list.NoteListViewModel
+import org.prauga.notes.trash.TrashScreen
+import org.prauga.notes.trash.TrashViewModel
 
 @Serializable internal data object NoteList : NavKey
 
@@ -33,6 +35,8 @@ internal data class NoteEditor(
 ) : NavKey
 
 @Serializable internal data object Collections : NavKey
+
+@Serializable internal data object Trash : NavKey
 
 @Composable
 internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit) {
@@ -65,6 +69,7 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                                     repository,
                                     container.preferences,
                                     container.defaultCollectionName,
+                                    container.recentlyTrashed,
                                 )
                             },
                         onOpenNote = { backStack.add(NoteEditor(id = it)) },
@@ -75,6 +80,13 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                 entry<Collections> {
                     CollectionsScreen(
                         viewModel = viewModel { CollectionsViewModel(repository) },
+                        onBack = { backStack.removeLastOrNull() },
+                        onOpenTrash = { backStack.add(Trash) },
+                    )
+                }
+                entry<Trash> {
+                    TrashScreen(
+                        viewModel = viewModel { TrashViewModel(repository) },
                         onBack = { backStack.removeLastOrNull() },
                     )
                 }
@@ -87,6 +99,7 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                                     key,
                                     container.defaultCollectionName,
                                     container.applicationScope,
+                                    container.recentlyTrashed,
                                     createSavedStateHandle(),
                                 )
                             },

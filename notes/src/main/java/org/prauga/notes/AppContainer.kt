@@ -8,10 +8,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.prauga.notes.core.data.EntryDatabase
 import org.prauga.notes.core.data.EntryRepository
+import org.prauga.notes.trash.RecentlyTrashed
 
 internal class AppContainer(context: Context) {
     val applicationScope = CoroutineScope(SupervisorJob())
     val preferences = NotesPreferences(context.getSharedPreferences("notes", Context.MODE_PRIVATE))
+    val recentlyTrashed = RecentlyTrashed()
     val defaultCollectionName: String = context.getString(R.string.default_collection)
     val repository: EntryRepository by lazy {
         EntryRepository(EntryDatabase.create(context, "notes.db"))

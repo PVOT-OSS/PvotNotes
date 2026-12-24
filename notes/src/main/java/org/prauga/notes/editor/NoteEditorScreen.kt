@@ -45,9 +45,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
-import com.prauga.pvot.designsystem.components.PvotDialog
-import com.prauga.pvot.designsystem.components.PvotDialogAction
-import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
@@ -84,7 +81,6 @@ private fun NoteEditorScaffold(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
-    var confirmDelete by remember { mutableStateOf(false) }
     val shareTitle = stringResource(R.string.share)
 
     val scroll = rememberScrollState()
@@ -118,9 +114,7 @@ private fun NoteEditorScaffold(
                 PvotTopBarAction(
                     icon = painterResource(R.drawable.ic_delete),
                     contentDescription = stringResource(R.string.delete),
-                    onClick = {
-                        if (state.saved) confirmDelete = true else onEvent(NoteEditorEvent.Delete)
-                    },
+                    onClick = { onEvent(NoteEditorEvent.Delete) },
                 )
             }
         }
@@ -137,27 +131,6 @@ private fun NoteEditorScaffold(
                         bottom = padding.calculateBottomPadding(),
                     )
                     .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
-        )
-    }
-
-    PvotDialog(
-        visible = confirmDelete,
-        onDismissRequest = { confirmDelete = false },
-        title = stringResource(R.string.delete_note_title),
-        message = stringResource(R.string.delete_note_message),
-        destructive = true,
-    ) {
-        PvotDialogAction(
-            label = stringResource(R.string.delete),
-            style = PvotDialogActionStyle.Destructive,
-            onClick = {
-                confirmDelete = false
-                onEvent(NoteEditorEvent.Delete)
-            },
-        )
-        PvotDialogAction(
-            label = stringResource(R.string.cancel),
-            onClick = { confirmDelete = false },
         )
     }
 }
