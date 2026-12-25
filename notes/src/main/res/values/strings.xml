@@ -45,6 +45,16 @@
     <string name="error_message">Something went wrong reading the notes on this device.</string>
     <string name="share">Share</string>
     <string name="delete">Delete</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="pinned">Pinned</string>
+    <string name="sort">Sort</string>
+    <string name="sort_modified">Last edited</string>
+    <string name="sort_created">Date created</string>
+    <string name="sort_title">Title</string>
+    <string name="archive_empty">Archived notes stay here, out of your list, until you unarchive them.</string>
     <string name="cancel">Cancel</string>
     <string name="note_moved_to_trash">Note moved to Recently deleted</string>
     <string name="undo">Undo</string>

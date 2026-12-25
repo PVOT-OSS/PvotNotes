@@ -37,6 +37,7 @@ import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
 import org.prauga.notes.R
+import org.prauga.notes.displayTitle
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
 
@@ -187,10 +188,5 @@ private fun EmptyTrashDialog(count: Int, onEvent: (TrashEvent) -> Unit, onDismis
         PvotDialogAction(label = stringResource(R.string.cancel), onClick = onDismiss)
     }
 }
-
-@Composable
-private fun Entry.displayTitle(): String =
-    summary.ifBlank { description.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty() }
-        .ifBlank { stringResource(R.string.untitled_note) }
 
 private const val PREVIEW_CHARS = 280

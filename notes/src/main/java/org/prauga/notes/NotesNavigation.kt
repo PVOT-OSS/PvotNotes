@@ -15,6 +15,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import org.prauga.notes.archive.ArchiveScreen
+import org.prauga.notes.archive.ArchiveViewModel
 import org.prauga.notes.collections.CollectionsScreen
 import org.prauga.notes.collections.CollectionsViewModel
 import org.prauga.notes.editor.NoteEditorScreen
@@ -37,6 +39,8 @@ internal data class NoteEditor(
 @Serializable internal data object Collections : NavKey
 
 @Serializable internal data object Trash : NavKey
+
+@Serializable internal data object Archive : NavKey
 
 @Composable
 internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit) {
@@ -82,6 +86,14 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                         viewModel = viewModel { CollectionsViewModel(repository) },
                         onBack = { backStack.removeLastOrNull() },
                         onOpenTrash = { backStack.add(Trash) },
+                        onOpenArchive = { backStack.add(Archive) },
+                    )
+                }
+                entry<Archive> {
+                    ArchiveScreen(
+                        viewModel = viewModel { ArchiveViewModel(repository) },
+                        onBack = { backStack.removeLastOrNull() },
+                        onOpenNote = { backStack.add(NoteEditor(id = it)) },
                     )
                 }
                 entry<Trash> {

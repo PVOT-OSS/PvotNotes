@@ -53,6 +53,7 @@ internal fun CollectionsScreen(
     viewModel: CollectionsViewModel,
     onBack: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenArchive: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (val current = state) {
@@ -64,7 +65,7 @@ internal fun CollectionsScreen(
                 onRetry = { viewModel.onEvent(CollectionsEvent.Retry) },
             )
         is UiState.Success ->
-            CollectionsContent(current.data, viewModel::onEvent, onBack, onOpenTrash)
+            CollectionsContent(current.data, viewModel::onEvent, onBack, onOpenTrash, onOpenArchive)
     }
 }
 
@@ -74,6 +75,7 @@ private fun CollectionsContent(
     onEvent: (CollectionsEvent) -> Unit,
     onBack: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenArchive: () -> Unit,
 ) {
     val collections = state.collections
     var draft by remember { mutableStateOf<CollectionDraft?>(null) }
@@ -146,6 +148,25 @@ private fun CollectionsContent(
             }
             item {
                 PvotListGroup(modifier = Modifier.padding(top = PvotSpacing.L)) {
+                    item {
+                        PvotListRow(
+                            title = stringResource(R.string.archive),
+                            supportingText =
+                                pluralStringResource(
+                                    R.plurals.note_count,
+                                    state.archivedCount,
+                                    state.archivedCount,
+                                ),
+                            leading = {
+                                Icon(
+                                    painterResource(R.drawable.ic_archive),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(AppDimens.IconL),
+                                )
+                            },
+                            onClick = onOpenArchive,
+                        )
+                    }
                     item {
                         PvotListRow(
                             title = stringResource(R.string.recently_deleted),

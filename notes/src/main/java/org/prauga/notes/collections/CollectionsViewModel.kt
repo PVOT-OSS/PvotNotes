@@ -31,8 +31,9 @@ internal class CollectionsViewModel(private val repository: EntryRepository) : V
                 combine(
                         repository.observeCollectionCounts(Component.VJOURNAL),
                         repository.observeDeleted(Component.VJOURNAL),
-                    ) { collections, deleted ->
-                        CollectionsState(collections, deleted.size)
+                        repository.observeEntries(Component.VJOURNAL),
+                    ) { collections, deleted, notes ->
+                        CollectionsState(collections, deleted.size, notes.count { it.archived })
                     }
                     .map<CollectionsState, UiState<CollectionsState>> { UiState.Success(it) }
                     .catch { emit(UiState.Error(it.message.orEmpty(), it)) }

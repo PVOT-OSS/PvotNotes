@@ -15,4 +15,5 @@ internal data class NoteListState(
     val query: String,
     val searching: Boolean,
     val layout: NoteLayout,
+    val sort: NoteSort,
 )

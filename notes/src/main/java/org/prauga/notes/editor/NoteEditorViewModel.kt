@@ -81,6 +81,8 @@ internal class NoteEditorViewModel(
                     saved = loaded.id != 0L,
                     focusTitle = loaded.id == 0L && loaded.isBlank(),
                     editing = loaded.id == 0L,
+                    pinned = loaded.pinned,
+                    archived = loaded.archived,
                 )
             if (loaded.id == 0L && !loaded.isBlank()) edits.send(Unit)
         }
@@ -140,6 +142,12 @@ internal class NoteEditorViewModel(
         closed.trySend(NoteEditorEffect.Closed)
     }
 
+    // Archiving leaves the note, like deleting does; the list shows it again once unarchived.
+    private fun setArchived(archived: Boolean) {
+        edit { it.copy(archived = archived, pinned = it.pinned && !archived) }
+        if (archived) closed.trySend(NoteEditorEffect.Closed)
+    }
+
     fun onEvent(event: NoteEditorEvent) {
         when (event) {
             is NoteEditorEvent.SetTitle -> setTitle(event.title)
@@ -150,6 +158,8 @@ internal class NoteEditorViewModel(
             is NoteEditorEvent.SetEditing -> setEditing(event.editing)
             is NoteEditorEvent.SetCollection -> setCollection(event.collectionId)
             is NoteEditorEvent.SetColor -> setColor(event.color)
+            NoteEditorEvent.TogglePin -> edit { it.copy(pinned = !it.pinned) }
+            is NoteEditorEvent.SetArchived -> setArchived(event.archived)
             NoteEditorEvent.Delete -> delete()
         }
     }
@@ -180,7 +190,12 @@ internal class NoteEditorViewModel(
     private suspend fun persist(base: Entry, state: NoteEditorState): Long {
         val updated = base.updatedWith(state)
         if (updated.id == 0L && updated.isBlank()) return 0L
-        if (updated.id != 0L && updated == base) return updated.id
+        val flagsOnly = updated == base.copy(pinned = updated.pinned, archived = updated.archived)
+        if (updated.id != 0L && flagsOnly) {
+            if (updated.pinned != base.pinned) repository.setPinned(updated.id, updated.pinned)
+            if (updated.archived != base.archived) repository.setArchived(updated.id, updated.archived)
+            return updated.id
+        }
         val id = repository.save(updated, newRevision = !revised)
         revised = true
         return id
@@ -193,6 +208,8 @@ internal class NoteEditorViewModel(
             categories = state.categories,
             color = state.color,
             collectionId = state.collectionId,
+            pinned = state.pinned,
+            archived = state.archived,
         )
 
     private suspend fun initialCollection(requested: Long, defaultName: String): Long {

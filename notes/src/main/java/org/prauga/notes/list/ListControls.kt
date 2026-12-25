@@ -9,6 +9,7 @@ internal data class ListControls(
     val category: String? = null,
     val collection: Long? = null,
     val layout: NoteLayout = NoteLayout.GRID,
+    val sort: NoteSort = NoteSort.MODIFIED,
 )
 
 internal fun ListControls.dropMissing(

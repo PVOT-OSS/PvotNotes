@@ -112,6 +112,26 @@ private fun NoteEditorScaffold(
                     },
                 )
                 PvotTopBarAction(
+                    icon =
+                        painterResource(
+                            if (state.pinned) R.drawable.ic_push_pin
+                            else R.drawable.ic_push_pin_outline
+                        ),
+                    contentDescription =
+                        stringResource(if (state.pinned) R.string.unpin else R.string.pin),
+                    enabled = !state.archived,
+                    onClick = { onEvent(NoteEditorEvent.TogglePin) },
+                )
+                PvotTopBarAction(
+                    icon =
+                        painterResource(
+                            if (state.archived) R.drawable.ic_unarchive else R.drawable.ic_archive
+                        ),
+                    contentDescription =
+                        stringResource(if (state.archived) R.string.unarchive else R.string.archive),
+                    onClick = { onEvent(NoteEditorEvent.SetArchived(!state.archived)) },
+                )
+                PvotTopBarAction(
                     icon = painterResource(R.drawable.ic_delete),
                     contentDescription = stringResource(R.string.delete),
                     onClick = { onEvent(NoteEditorEvent.Delete) },

@@ -39,7 +39,8 @@ internal class NoteListViewModel(
     init {
         viewModelScope.launch {
             val layout = preferences.layout()
-            controls.update { it.copy(layout = layout) }
+            val sort = preferences.sort()
+            controls.update { it.copy(layout = layout, sort = sort) }
         }
     }
 
@@ -68,6 +69,10 @@ internal class NoteListViewModel(
             is NoteListEvent.SelectCategory ->
                 controls.update { it.copy(category = event.category) }
             NoteListEvent.ToggleLayout -> toggleLayout()
+            is NoteListEvent.SetSort -> {
+                controls.update { it.copy(sort = event.sort) }
+                viewModelScope.launch { preferences.setSort(event.sort) }
+            }
             NoteListEvent.Retry -> attempt.update { it + 1 }
             is NoteListEvent.UndoTrash -> viewModelScope.launch { repository.restore(event.id) }
             is NoteListEvent.TrashNoticeShown -> recentlyTrashed.handled(event.id)
@@ -106,7 +111,7 @@ internal class NoteListViewModel(
                 collections,
             ) { controls, notes, tags, all ->
                 NoteListState(
-                    notes = notes,
+                    notes = notes.arranged(controls.sort),
                     categories = tags.map { it.name },
                     selectedCategory = controls.category,
                     collections = all,
@@ -114,6 +119,7 @@ internal class NoteListViewModel(
                     query = controls.query,
                     searching = controls.searching,
                     layout = controls.layout,
+                    sort = controls.sort,
                 )
             }
         }

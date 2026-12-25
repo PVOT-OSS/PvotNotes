@@ -5,4 +5,8 @@ package org.prauga.notes.collections
 
 import org.prauga.notes.core.data.CollectionCount
 
-internal data class CollectionsState(val collections: List<CollectionCount>, val deletedCount: Int)
+internal data class CollectionsState(
+    val collections: List<CollectionCount>,
+    val deletedCount: Int,
+    val archivedCount: Int,
+)

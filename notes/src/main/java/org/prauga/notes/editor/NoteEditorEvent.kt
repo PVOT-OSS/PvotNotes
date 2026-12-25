@@ -20,5 +20,9 @@ internal sealed interface NoteEditorEvent {
 
     data class SetColor(val color: Int?) : NoteEditorEvent
 
+    data object TogglePin : NoteEditorEvent
+
+    data class SetArchived(val archived: Boolean) : NoteEditorEvent
+
     data object Delete : NoteEditorEvent
 }

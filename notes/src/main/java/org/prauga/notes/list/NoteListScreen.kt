@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -51,9 +53,11 @@ import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.PvotErrorContent
 import com.prauga.pvot.coreui.PvotLoadingContent
 import com.prauga.pvot.coreui.UiState
+import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotCardDefaults
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSheetItem
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
@@ -124,6 +128,8 @@ private fun NoteListScaffold(
     onOpenCollections: () -> Unit,
 ) {
     BackHandler(enabled = state.searching) { onEvent(NoteListEvent.SetSearching(false)) }
+    var sorting by remember { mutableStateOf(false) }
+    if (sorting) SortSheet(state.sort, onEvent) { sorting = false }
     val gridState = rememberLazyStaggeredGridState()
     val compact = rememberTopBarCompact(gridState)
 
@@ -139,6 +145,11 @@ private fun NoteListScaffold(
                     icon = painterResource(R.drawable.ic_search),
                     contentDescription = stringResource(R.string.search),
                     onClick = { onEvent(NoteListEvent.SetSearching(!state.searching)) },
+                )
+                PvotTopBarAction(
+                    icon = painterResource(R.drawable.ic_sort),
+                    contentDescription = stringResource(R.string.sort),
+                    onClick = { sorting = true },
                 )
                 PvotTopBarAction(
                     icon =
@@ -304,14 +315,25 @@ private fun NoteCard(note: Entry, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(PvotSpacing.L)) {
-            if (note.summary.isNotBlank()) {
-                Text(
-                    text = note.summary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (note.summary.isNotBlank() || note.pinned) {
+                Row(verticalAlignment = Alignment.Top) {
+                    Text(
+                        text = note.summary,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (note.pinned) {
+                        Icon(
+                            painterResource(R.drawable.ic_push_pin),
+                            contentDescription = stringResource(R.string.pinned),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(AppDimens.IconM),
+                        )
+                    }
+                }
             }
             if (note.summary.isNotBlank() && note.description.isNotBlank())
                 Spacer(Modifier.height(PvotSpacing.S))
@@ -369,4 +391,29 @@ private fun QuickAdd(onAdd: (String) -> Unit) {
             },
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+@Composable
+private fun SortSheet(current: NoteSort, onEvent: (NoteListEvent) -> Unit, onDismiss: () -> Unit) {
+    PvotBottomSheet(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.sort),
+    ) {
+        NoteSort.entries.forEach { sort ->
+            PvotSheetItem(
+                title = stringResource(sort.label),
+                icon =
+                    if (sort == current) {
+                        { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                    } else {
+                        null
+                    },
+                onClick = {
+                    onEvent(NoteListEvent.SetSort(sort))
+                    onDismiss()
+                },
+            )
+        }
+    }
 }

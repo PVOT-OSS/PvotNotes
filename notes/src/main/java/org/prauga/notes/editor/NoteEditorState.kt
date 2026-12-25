@@ -17,4 +17,6 @@ internal data class NoteEditorState(
     val saved: Boolean,
     val focusTitle: Boolean,
     val editing: Boolean,
+    val pinned: Boolean = false,
+    val archived: Boolean = false,
 )

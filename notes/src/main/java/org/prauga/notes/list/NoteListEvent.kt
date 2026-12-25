@@ -16,6 +16,8 @@ internal sealed interface NoteListEvent {
 
     data object ToggleLayout : NoteListEvent
 
+    data class SetSort(val sort: NoteSort) : NoteListEvent
+
     data object Retry : NoteListEvent
 
     data class UndoTrash(val id: Long) : NoteListEvent
