@@ -16,13 +16,13 @@ ads, no analytics and no tracking, and it has no permission to use the internet.
 ## What the app keeps on your device
 
 - **Your notes**: each note's title, text, tags, colour and collection, when it was created and last
-  changed, and an internal identifier and revision number.
+  changed, whether it is pinned or archived, and an internal identifier and revision number.
 - **Your collections**: their names and colours.
-- **A setting**: whether the list shows notes as a grid or a list.
+- **Settings**: whether the list shows notes as a grid or a list, and how it is sorted.
 
-All of this stays in the app's private storage. Deleting a note or a collection removes it from the
-app straight away (deleting a collection also deletes its notes). Everything is deleted when you
-clear the app's storage or uninstall it.
+All of this stays in the app's private storage. A deleted note goes to Recently deleted, where it
+stays for 30 days, until you restore it or delete it for good. Deleting a collection removes it and
+its notes straight away. Everything is deleted when you clear the app's storage or uninstall it.
 
 ## Backups
 
@@ -43,6 +43,9 @@ backup app.
   device.
 - When you share a note, the app passes its title and text to the app you pick in Android's share
   sheet. What happens to it there is up to that app.
+
+- When you export your notes, the app writes each one as a Markdown file into the folder you pick
+  in Android's folder picker. When you import, it reads only the files you pick.
 
 Nothing is shared unless you choose to share it.
 
