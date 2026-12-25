@@ -27,6 +27,8 @@ data class Entry(
     val parentUid: String? = null,
     val rrule: String? = null,
     val deletedAt: Instant? = null,
+    val pinned: Boolean = false,
+    val archived: Boolean = false,
     val alarms: List<Alarm> = emptyList(),
     val attachments: List<Attachment> = emptyList(),
 )

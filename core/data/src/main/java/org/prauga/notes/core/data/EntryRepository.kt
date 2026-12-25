@@ -106,6 +106,11 @@ class EntryRepository(
         entries.deleteWithChildren(entry.id, entry.uid)
     }
 
+    /** Pinning and archiving arrange the list on this phone; they leave the note's revision alone. */
+    suspend fun setPinned(id: Long, pinned: Boolean) = entries.setPinned(id, pinned)
+
+    suspend fun setArchived(id: Long, archived: Boolean) = entries.setArchived(id, archived)
+
     fun observeDeleted(component: Component): Flow<List<Entry>> =
         entries.observeDeleted(component.name).map { list -> list.map { it.toModel() } }
 

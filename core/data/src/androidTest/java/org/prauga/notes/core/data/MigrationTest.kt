@@ -60,6 +60,25 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun keepsNotesFromVersionThreeUnpinnedAndUnarchived() {
+        helper.createDatabase(DB, 3).use { db ->
+            db.execSQL("INSERT INTO collections (id, name, color) VALUES (1, 'Notes', NULL)")
+            db.execSQL(
+                "INSERT INTO entries (id, uid, component, collection_id, summary, description, created," +
+                    " last_modified, sequence) VALUES (1, 'u1', 'VJOURNAL', 1, 'Kept', 'body', 0, 0, 0)"
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 4, true).use { db ->
+            db.query("SELECT summary, pinned, archived FROM entries WHERE id = 1").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Kept", c.getString(0))
+                assertEquals(0, c.getInt(1))
+                assertEquals(0, c.getInt(2))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

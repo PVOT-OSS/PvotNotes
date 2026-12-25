@@ -104,6 +104,12 @@ interface EntryDao {
     )
     fun observeDeleted(component: String): Flow<List<EntryWithRelations>>
 
+    @Query("UPDATE entries SET pinned = :pinned WHERE id = :id")
+    suspend fun setPinned(id: Long, pinned: Boolean)
+
+    @Query("UPDATE entries SET archived = :archived WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean)
+
     @Query("UPDATE entries SET deleted_at = :deletedAt WHERE id = :id OR parent_uid = :uid")
     suspend fun setDeleted(id: Long, uid: String, deletedAt: Long?)
 

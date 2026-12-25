@@ -50,4 +50,6 @@ data class EntryEntity(
     @ColumnInfo(name = "parent_uid", defaultValue = "NULL") val parentUid: String? = null,
     @ColumnInfo(defaultValue = "NULL") val rrule: String? = null,
     @ColumnInfo(name = "deleted_at", defaultValue = "NULL") val deletedAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val pinned: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )
