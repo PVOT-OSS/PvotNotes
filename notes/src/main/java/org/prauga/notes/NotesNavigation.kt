@@ -83,7 +83,14 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                 }
                 entry<Collections> {
                     CollectionsScreen(
-                        viewModel = viewModel { CollectionsViewModel(repository) },
+                        viewModel =
+                            viewModel {
+                                CollectionsViewModel(
+                                    repository,
+                                    container.transfer,
+                                    container.defaultCollectionName,
+                                )
+                            },
                         onBack = { backStack.removeLastOrNull() },
                         onOpenTrash = { backStack.add(Trash) },
                         onOpenArchive = { backStack.add(Archive) },

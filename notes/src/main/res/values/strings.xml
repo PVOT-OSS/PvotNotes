@@ -54,6 +54,19 @@
     <string name="sort_modified">Last edited</string>
     <string name="sort_created">Date created</string>
     <string name="sort_title">Title</string>
+    <string name="export_markdown">Export as Markdown</string>
+    <string name="export_markdown_summary">Save every note as a .md file in a folder you choose</string>
+    <string name="import_markdown">Import Markdown files</string>
+    <string name="import_markdown_summary">Add .md or .txt files as new notes</string>
+    <string name="export_failed">Couldn\'t save notes in that folder</string>
+    <plurals name="exported">
+        <item quantity="one">Exported %d note</item>
+        <item quantity="other">Exported %d notes</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one">Imported %d note</item>
+        <item quantity="other">Imported %d notes</item>
+    </plurals>
     <string name="archive_empty">Archived notes stay here, out of your list, until you unarchive them.</string>
     <string name="cancel">Cancel</string>
     <string name="note_moved_to_trash">Note moved to Recently deleted</string>

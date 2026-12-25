@@ -3,6 +3,8 @@
 
 package org.prauga.notes.collections
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +17,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +39,7 @@ import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
@@ -41,6 +47,7 @@ import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import kotlinx.coroutines.flow.Flow
 import org.prauga.notes.R
 import org.prauga.notes.core.data.CollectionCount
 import org.prauga.notes.core.ui.AppDimens
@@ -56,6 +63,8 @@ internal fun CollectionsScreen(
     onOpenArchive: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    TransferMessages(viewModel.messages, snackbar)
     when (val current = state) {
         UiState.Loading -> PvotLoadingContent()
         is UiState.Error ->
@@ -65,7 +74,14 @@ internal fun CollectionsScreen(
                 onRetry = { viewModel.onEvent(CollectionsEvent.Retry) },
             )
         is UiState.Success ->
-            CollectionsContent(current.data, viewModel::onEvent, onBack, onOpenTrash, onOpenArchive)
+            CollectionsContent(
+                current.data,
+                viewModel::onEvent,
+                snackbar,
+                onBack,
+                onOpenTrash,
+                onOpenArchive,
+            )
     }
 }
 
@@ -73,10 +89,19 @@ internal fun CollectionsScreen(
 private fun CollectionsContent(
     state: CollectionsState,
     onEvent: (CollectionsEvent) -> Unit,
+    snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenArchive: () -> Unit,
 ) {
+    val exportTo =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+            if (folder != null) onEvent(CollectionsEvent.Export(folder))
+        }
+    val importFrom =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
+            onEvent(CollectionsEvent.Import(it))
+        }
     val collections = state.collections
     var draft by remember { mutableStateOf<CollectionDraft?>(null) }
     var deleting by remember { mutableStateOf<CollectionCount?>(null) }
@@ -91,6 +116,7 @@ private fun CollectionsContent(
                 compact = compact,
             )
         },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(
                 icon = painterResource(R.drawable.ic_add),
@@ -188,6 +214,24 @@ private fun CollectionsContent(
                     }
                 }
             }
+            item {
+                PvotListGroup(modifier = Modifier.padding(top = PvotSpacing.L)) {
+                    item {
+                        PvotListRow(
+                            title = stringResource(R.string.export_markdown),
+                            supportingText = stringResource(R.string.export_markdown_summary),
+                            onClick = { exportTo.launch(null) },
+                        )
+                    }
+                    item {
+                        PvotListRow(
+                            title = stringResource(R.string.import_markdown),
+                            supportingText = stringResource(R.string.import_markdown_summary),
+                            onClick = { importFrom.launch(MarkdownTypes) },
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -264,3 +308,23 @@ private fun CollectionsContent(
         }
     }
 }
+
+@Composable
+private fun TransferMessages(messages: Flow<CollectionsMessage>, snackbar: SnackbarHostState) {
+    val resources = LocalResources.current
+    LaunchedEffect(messages) {
+        messages.collect { message ->
+            val text =
+                when (message) {
+                    is CollectionsMessage.Exported ->
+                        resources.getQuantityString(R.plurals.exported, message.count, message.count)
+                    is CollectionsMessage.Imported ->
+                        resources.getQuantityString(R.plurals.imported, message.count, message.count)
+                    CollectionsMessage.ExportFailed -> resources.getString(R.string.export_failed)
+                }
+            snackbar.showSnackbar(text)
+        }
+    }
+}
+
+private val MarkdownTypes = arrayOf("text/markdown", "text/x-markdown", "text/plain")
