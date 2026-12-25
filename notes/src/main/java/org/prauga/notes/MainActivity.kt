@@ -12,6 +12,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import com.prauga.pvot.applock.PvotAppLock
+import com.prauga.pvot.applock.PvotAppLockGate
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
 
@@ -28,7 +31,12 @@ class MainActivity : PvotBaseActivity() {
                 CompositionLocalProvider(
                     LocalContentColor provides MaterialTheme.colorScheme.onBackground
                 ) {
-                    NotesNavigation(request = request, onRequestHandled = { request = null })
+                    PvotAppLockGate(
+                        lock = PvotAppLock.get(this),
+                        appName = stringResource(R.string.app_name),
+                    ) {
+                        NotesNavigation(request = request, onRequestHandled = { request = null })
+                    }
                 }
             }
         }

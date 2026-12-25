@@ -40,6 +40,7 @@ androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lif
 androidx-lifecycle-viewmodel-navigation3 = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-navigation3", version.ref = "lifecycleNavigation3" }
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" }
+pvot-app-lock = { group = "com.prauga.pvot", name = "app-lock" }
 pvot-core-ui = { group = "com.prauga.pvot", name = "core-ui" }
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 pvot-design-system = { group = "com.prauga.pvot", name = "design-system" }

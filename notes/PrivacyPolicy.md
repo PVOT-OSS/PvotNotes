@@ -18,7 +18,8 @@ ads, no analytics and no tracking, and it has no permission to use the internet.
 - **Your notes**: each note's title, text, tags, colour and collection, when it was created and last
   changed, whether it is pinned or archived, and an internal identifier and revision number.
 - **Your collections**: their names and colours.
-- **Settings**: whether the list shows notes as a grid or a list, and how it is sorted.
+- **Settings**: whether the list shows notes as a grid or a list, how it is sorted, and whether the
+  app lock is on and how soon it locks.
 
 All of this stays in the app's private storage. A deleted note goes to Recently deleted, where it
 stays for 30 days, until you restore it or delete it for good. Deleting a collection removes it and
@@ -61,9 +62,12 @@ launcher can rank its shortcuts. This stays on your device.
 
 ## Permissions
 
-The app requests no permissions. The only one listed in the app,
-`org.prauga.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, is added by the AndroidX library to keep
-the app's internal broadcasts private; it gives the app no access to your data.
+The app asks you for no permissions. It lists two that Android grants without asking:
+
+- `USE_BIOMETRIC`, for the app lock: when it is on, Android checks your fingerprint, face or screen
+  lock and only tells the app whether it was you. The app never sees or stores them.
+- `org.prauga.notes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, added by the AndroidX library to keep
+  the app's internal broadcasts private; it gives the app no access to your data.
 
 The app does not have the `INTERNET` permission.
 
