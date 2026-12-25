@@ -51,7 +51,7 @@ interface EntryDao {
         JOIN entries ON entries.id = categories.entry_id
         WHERE entries.component = :component
           AND (:collectionId IS NULL OR entries.collection_id = :collectionId)
-          AND entries.deleted_at IS NULL
+          AND entries.deleted_at IS NULL AND entries.archived = 0
         GROUP BY categories.name ORDER BY categories.name COLLATE NOCASE
         """
     )
