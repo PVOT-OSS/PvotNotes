@@ -7,6 +7,12 @@ SPDX-PackageSupplier = "Saalim Quadri <danascape@gmail.com>"
 SPDX-PackageDownloadLocation = "https://github.com/PVOT-OSS/Notes"
 
 [[annotations]]
+path = ["*/src/release/generated/baselineProfiles/*.txt"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Saalim Quadri <danascape@gmail.com>"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = ["core/*/schemas/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Saalim Quadri <danascape@gmail.com>"
