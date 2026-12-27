@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotSectionHeader
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.PvotMenu
 import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
@@ -47,6 +46,7 @@ import com.prauga.pvot.designsystem.components.button.PvotIconButtonDefaults
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
+import com.prauga.pvot.designsystem.navigation.PvotTopBarMenu
 import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.text.NumberFormat
@@ -75,7 +75,7 @@ internal fun HomeScreen(
                 title = stringResource(R.string.app_name),
                 compact = rememberPvotTopBarCompact(listState),
             ) {
-                PvotMenu(
+                PvotTopBarMenu(
                     entries =
                         listOf(
                             PvotMenuItem(
