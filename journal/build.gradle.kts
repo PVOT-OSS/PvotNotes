@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.pvot.android.application)
     alias(libs.plugins.pvot.android.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -23,6 +24,8 @@ android {
 }
 
 dependencies {
+    baselineProfile(project(":journal-baselineprofile"))
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.pvot.cloud.sdk.agent)
     implementation(project(":core:data"))
     implementation(project(":core:ui"))

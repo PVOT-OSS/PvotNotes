@@ -37,6 +37,12 @@ include(":reminders")
 
 include(":journal")
 
+include(":notes-baselineprofile")
+
+include(":journal-baselineprofile")
+
+include(":reminders-baselineprofile")
+
 include(":core:model")
 
 include(":core:ical")
