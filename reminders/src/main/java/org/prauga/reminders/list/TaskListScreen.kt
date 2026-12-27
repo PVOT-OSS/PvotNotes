@@ -23,10 +23,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,7 +49,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotMenu
+import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
@@ -53,6 +61,7 @@ import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.filterNotNull
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.StateContent
 import org.prauga.reminders.R
@@ -63,13 +72,31 @@ internal fun TaskListScreen(
     viewModel: TaskListViewModel,
     onOpenTask: (Long) -> Unit,
     onNewTask: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
+    val snackbar = remember { SnackbarHostState() }
+    TaskListMessages(viewModel, snackbar)
     val listState = rememberLazyListState()
     val compact = rememberPvotTopBarCompact(listState)
     PvotScreenScaffold(
-        topBar = { PvotTopBar(title = stringResource(R.string.app_name), compact = compact) },
+        topBar = {
+            PvotTopBar(title = stringResource(R.string.app_name), compact = compact) {
+                PvotMenu(
+                    entries =
+                        listOf(
+                            PvotMenuItem(
+                                label = stringResource(R.string.recently_deleted),
+                                onClick = onOpenTrash,
+                                icon = R.drawable.ic_delete,
+                            )
+                        ),
+                    contentDescription = stringResource(R.string.more_options),
+                )
+            }
+        },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(
                 icon = painterResource(R.drawable.ic_add),
@@ -87,6 +114,40 @@ internal fun TaskListScreen(
             onRetry = { onEvent(TaskListEvent.Retry) },
         ) { current ->
             TaskListContent(current, listState, padding, onEvent, onOpenTask)
+        }
+    }
+}
+
+@Composable
+private fun TaskListMessages(viewModel: TaskListViewModel, snackbar: SnackbarHostState) {
+    val trashedMessage = stringResource(R.string.task_moved_to_trash)
+    val doneMessage = stringResource(R.string.marked_done)
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(viewModel) {
+        viewModel.trashed.filterNotNull().collect { id ->
+            viewModel.onEvent(TaskListEvent.TrashNoticeShown(id))
+            val result =
+                snackbar.showSnackbar(
+                    trashedMessage,
+                    actionLabel = undo,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(TaskListEvent.UndoTrash(id))
+            }
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.markedDone.collect { previous ->
+            val result =
+                snackbar.showSnackbar(
+                    doneMessage,
+                    actionLabel = undo,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.onEvent(TaskListEvent.UndoDone(previous))
+            }
         }
     }
 }

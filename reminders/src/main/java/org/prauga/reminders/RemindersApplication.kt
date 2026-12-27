@@ -9,11 +9,13 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.database.sqlite.SQLiteException
 import android.graphics.drawable.Icon
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import org.prauga.notes.core.model.Component
+import org.prauga.notes.core.ui.trash.TrashPolicy
 import timber.log.Timber
 
 class RemindersApplication : Application() {
@@ -38,6 +40,13 @@ class RemindersApplication : Application() {
         container.applicationScope.launch {
             container.repository.observeEntries(Component.VTODO).debounce(300).collect {
                 container.scheduler.sync()
+            }
+        }
+        container.applicationScope.launch {
+            try {
+                container.repository.purgeTrash(Component.VTODO, TrashPolicy.KeepFor)
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't purge old deleted reminders")
             }
         }
     }

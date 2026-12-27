@@ -37,6 +37,8 @@ import org.prauga.notes.core.model.EntryNotFoundException
 import org.prauga.notes.core.model.EntryTime
 import org.prauga.reminders.TaskEditor
 import org.prauga.reminders.list.Priority
+import org.prauga.reminders.notice.TaskNotices
+import org.prauga.reminders.trash.TaskTrash
 import timber.log.Timber
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -45,6 +47,8 @@ internal class TaskEditorViewModel(
     private val key: TaskEditor,
     private val defaultCollectionName: String,
     private val applicationScope: CoroutineScope,
+    private val trash: TaskTrash,
+    private val notices: TaskNotices,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val form = MutableStateFlow<TaskEditorState?>(null)
@@ -59,8 +63,8 @@ internal class TaskEditorViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
-    private val closed = Channel<TaskEditorEffect>(Channel.BUFFERED)
-    val effects: Flow<TaskEditorEffect> = closed.receiveAsFlow()
+    private val effectQueue = Channel<TaskEditorEffect>(Channel.BUFFERED)
+    val effects: Flow<TaskEditorEffect> = effectQueue.receiveAsFlow()
 
     private val edits = Channel<Unit>(Channel.CONFLATED)
     private val saveLock = Mutex()
@@ -124,7 +128,7 @@ internal class TaskEditorViewModel(
         when (event) {
             is TaskEditorEvent.SetTitle -> edit { it.copy(title = event.title) }
             is TaskEditorEvent.SetNotes -> edit { it.copy(notes = event.notes) }
-            is TaskEditorEvent.SetDate -> edit { it.withDate(event.date) }
+            is TaskEditorEvent.SetDate -> setDate(event.date)
             is TaskEditorEvent.SetTime -> edit { it.withTime(event.time) }
             is TaskEditorEvent.SetRepeat -> edit { it.copy(rrule = event.rrule) }
             is TaskEditorEvent.AddAlarm ->
@@ -134,11 +138,42 @@ internal class TaskEditorViewModel(
             is TaskEditorEvent.SetPriority -> edit { it.copy(priority = event.priority) }
             is TaskEditorEvent.AddSubtask -> addSubtask(event.title)
             is TaskEditorEvent.SetSubtaskDone ->
-                viewModelScope.launch { repository.setCompleted(event.id, event.done) }
-            is TaskEditorEvent.RemoveSubtask ->
-                viewModelScope.launch { repository.delete(event.id) }
+                write("tick subtask") { repository.setCompleted(event.id, event.done) }
+            is TaskEditorEvent.RemoveSubtask -> removeSubtask(event.id)
+            is TaskEditorEvent.RestoreSubtask ->
+                write("restore subtask") { repository.save(event.subtask.copy(id = 0)) }
+            is TaskEditorEvent.RestoreDate ->
+                edit { it.copy(due = event.due, rrule = event.rrule, alarms = event.alarms) }
             TaskEditorEvent.Delete -> delete()
             TaskEditorEvent.Retry -> if (form.value == null) load()
+        }
+    }
+
+    private fun setDate(date: LocalDate?) {
+        val current = form.value ?: return
+        val due = current.due
+        if (date == null && due != null) {
+            effectQueue.trySend(TaskEditorEffect.DateRemoved(due, current.rrule, current.alarms))
+        }
+        edit { it.withDate(date) }
+    }
+
+    // Removing deletes the subtask; Undo saves the copy kept here as a new row with the same uid.
+    private fun removeSubtask(id: Long) {
+        val subtask = form.value?.subtasks?.firstOrNull { it.id == id } ?: return
+        write("remove subtask") {
+            repository.delete(id)
+            effectQueue.send(TaskEditorEffect.SubtaskRemoved(subtask))
+        }
+    }
+
+    private fun write(what: String, block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't %s", what)
+            }
         }
     }
 
@@ -157,10 +192,21 @@ internal class TaskEditorViewModel(
     }
 
     private fun delete() {
+        if (deleted) return
         deleted = true
-        val id = entry?.id ?: 0L
-        applicationScope.launch { saveLock.withLock { if (id != 0L) repository.delete(id) } }
-        closed.trySend(TaskEditorEffect.Closed)
+        applicationScope.launch {
+            saveLock.withLock {
+                val id = entry?.id ?: 0L
+                if (id == 0L) return@withLock
+                try {
+                    trash.moveToTrash(id)
+                    notices.postTrashed(id)
+                } catch (e: SQLiteException) {
+                    Timber.e(e, "Couldn't move task %d to Recently deleted", id)
+                }
+            }
+        }
+        effectQueue.trySend(TaskEditorEffect.Closed)
     }
 
     override fun onCleared() {

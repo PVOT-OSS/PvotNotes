@@ -37,6 +37,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -55,6 +58,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,11 +69,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.PvotDialog
-import com.prauga.pvot.designsystem.components.PvotDialogAction
-import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
@@ -102,15 +104,9 @@ internal fun TaskEditorScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
-    LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                TaskEditorEffect.Closed -> onClose()
-            }
-        }
-    }
+    val snackbar = remember { SnackbarHostState() }
+    EditorEffects(viewModel, snackbar, onClose)
     val loaded = (state as? UiState.Success)?.data
-    var confirmDelete by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     PvotScreenScaffold(
         topBar = {
@@ -119,14 +115,12 @@ internal fun TaskEditorScreen(
                     PvotTopBarAction(
                         icon = painterResource(R.drawable.ic_delete),
                         contentDescription = stringResource(R.string.delete),
-                        onClick = {
-                            if (loaded.saved) confirmDelete = true
-                            else onEvent(TaskEditorEvent.Delete)
-                        },
+                        onClick = { onEvent(TaskEditorEvent.Delete) },
                     )
                 }
             }
-        }
+        },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
     ) { padding ->
         StateContent(
             state = state,
@@ -153,27 +147,51 @@ internal fun TaskEditorScreen(
             )
         }
     }
-    PvotDialog(
-        visible = confirmDelete,
-        onDismissRequest = { confirmDelete = false },
-        title = stringResource(R.string.delete_task_title),
-        message =
-            if (loaded?.subtasks.isNullOrEmpty()) null
-            else stringResource(R.string.delete_task_message),
-        destructive = true,
-    ) {
-        PvotDialogAction(
-            label = stringResource(R.string.delete),
-            style = PvotDialogActionStyle.Destructive,
-            onClick = {
-                confirmDelete = false
-                onEvent(TaskEditorEvent.Delete)
-            },
-        )
-        PvotDialogAction(
-            label = stringResource(R.string.cancel),
-            onClick = { confirmDelete = false },
-        )
+}
+
+@Composable
+private fun EditorEffects(
+    viewModel: TaskEditorViewModel,
+    snackbar: SnackbarHostState,
+    onClose: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                TaskEditorEffect.Closed -> onClose()
+                is TaskEditorEffect.SubtaskRemoved -> {
+                    val title =
+                        taskTitle(
+                            effect.subtask.summary,
+                            resources.getString(R.string.untitled_reminder),
+                        )
+                    val result =
+                        snackbar.showSnackbar(
+                            resources.getString(R.string.subtask_removed, title),
+                            actionLabel = undo,
+                            duration = SnackbarDuration.Short,
+                        )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onEvent(TaskEditorEvent.RestoreSubtask(effect.subtask))
+                    }
+                }
+                is TaskEditorEffect.DateRemoved -> {
+                    val result =
+                        snackbar.showSnackbar(
+                            resources.getString(R.string.date_removed),
+                            actionLabel = undo,
+                            duration = SnackbarDuration.Short,
+                        )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.onEvent(
+                            TaskEditorEvent.RestoreDate(effect.due, effect.rrule, effect.alarms)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

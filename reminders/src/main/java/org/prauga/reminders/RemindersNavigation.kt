@@ -15,6 +15,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import org.prauga.notes.core.model.Component
+import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
+import org.prauga.notes.core.ui.trash.RecentlyDeletedTexts
+import org.prauga.notes.core.ui.trash.RecentlyDeletedViewModel
 import org.prauga.reminders.editor.TaskEditorScreen
 import org.prauga.reminders.editor.TaskEditorViewModel
 import org.prauga.reminders.list.TaskListScreen
@@ -25,6 +29,8 @@ import org.prauga.reminders.list.TaskListViewModel
 @Serializable
 internal data class TaskEditor(val id: Long = 0, val title: String = "", val text: String = "") :
     NavKey
+
+@Serializable internal data object Trash : NavKey
 
 @Composable
 internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> Unit) {
@@ -55,10 +61,28 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
                                 TaskListViewModel(
                                     container.repository,
                                     container.defaultCollectionName,
+                                    container.trash,
+                                    container.notices,
                                 )
                             },
                         onOpenTask = { backStack.add(TaskEditor(id = it)) },
                         onNewTask = { backStack.add(TaskEditor()) },
+                        onOpenTrash = { backStack.add(Trash) },
+                    )
+                }
+                entry<Trash> {
+                    RecentlyDeletedScreen(
+                        viewModel =
+                            viewModel {
+                                RecentlyDeletedViewModel(
+                                    container.repository,
+                                    Component.VTODO,
+                                    onRestored = { container.scheduler.sync() },
+                                )
+                            },
+                        texts = TrashTexts,
+                        titleOf = { taskTitle(it.summary) },
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<TaskEditor> { key ->
@@ -70,6 +94,8 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
                                     key,
                                     container.defaultCollectionName,
                                     container.applicationScope,
+                                    container.trash,
+                                    container.notices,
                                     createSavedStateHandle(),
                                 )
                             },
@@ -81,3 +107,12 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
             },
     )
 }
+
+private val TrashTexts =
+    RecentlyDeletedTexts(
+        explanation = R.string.trash_explanation,
+        empty = R.string.no_deleted_tasks,
+        emptyAllTitle = R.string.empty_trash_title,
+        emptyAllMessage = R.plurals.empty_trash_message,
+        restored = R.string.task_restored,
+    )

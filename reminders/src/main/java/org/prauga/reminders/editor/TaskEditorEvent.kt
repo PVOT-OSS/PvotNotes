@@ -5,6 +5,8 @@ package org.prauga.reminders.editor
 
 import java.time.LocalDate
 import java.time.LocalTime
+import org.prauga.notes.core.model.Entry
+import org.prauga.notes.core.model.EntryTime
 import org.prauga.reminders.list.Priority
 
 internal sealed interface TaskEditorEvent {
@@ -29,6 +31,11 @@ internal sealed interface TaskEditorEvent {
     data class SetSubtaskDone(val id: Long, val done: Boolean) : TaskEditorEvent
 
     data class RemoveSubtask(val id: Long) : TaskEditorEvent
+
+    data class RestoreSubtask(val subtask: Entry) : TaskEditorEvent
+
+    data class RestoreDate(val due: EntryTime, val rrule: String?, val alarms: List<Int>) :
+        TaskEditorEvent
 
     data object Delete : TaskEditorEvent
 

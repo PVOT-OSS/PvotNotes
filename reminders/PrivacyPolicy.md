@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Privacy Policy — Reminders
 
-_Effective 25 December 2026_
+_Effective 27 December 2026_
 
 Reminders (package `org.prauga.reminders`) is a task and reminder app published by Saalim Quadri for
 PVOT-OSS. This policy explains what the app does with your data.
@@ -21,8 +21,10 @@ ads, no analytics and no tracking, and it has no permission to use the internet.
 - **Reminder bookkeeping**: when the app last checked for reminders that came due, and the time of
   any reminder you snoozed, so it can ring again after a restart.
 
-All of this stays in the app's private storage. Deleting a task removes it, with its subtasks, from
-the app straight away. Everything is deleted when you clear the app's storage or uninstall it.
+All of this stays in the app's private storage. A deleted task goes, with its subtasks, to Recently
+deleted, where it stays for 30 days, until you restore it or delete it for good; its reminders don't
+ring while it is there. Removing a subtask deletes it straight away. Everything is deleted when you
+clear the app's storage or uninstall it.
 
 ## Backups
 
