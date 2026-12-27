@@ -12,8 +12,8 @@ import android.provider.Settings
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -26,27 +26,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +54,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.core.net.toUri
@@ -71,25 +62,28 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotChoiceSheet
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotButton
 import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
+import com.prauga.pvot.designsystem.components.button.PvotIconButton
+import com.prauga.pvot.designsystem.components.button.PvotIconButtonDefaults
+import com.prauga.pvot.designsystem.components.picker.PvotDatePickerDialog
+import com.prauga.pvot.designsystem.components.picker.PvotTimePickerDialog
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
-import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import org.prauga.notes.core.model.EntryTime
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
 import org.prauga.notes.core.ui.StateContent
+import org.prauga.reminders.ALL_DAY_REMINDER_TIME
 import org.prauga.reminders.R
 import org.prauga.reminders.list.Priority
 import org.prauga.reminders.list.dueLabel
@@ -302,24 +296,34 @@ private fun EditorContent(
             val done = subtask.completed != null
             val title = taskTitle(subtask.summary)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = done,
-                    onCheckedChange = { onEvent(TaskEditorEvent.SetSubtaskDone(subtask.id, it)) },
-                )
-                Text(
-                    title,
-                    style = typography.bodyLarge,
-                    color = if (done) colors.onSurfaceVariant else colors.onSurface,
-                    textDecoration = if (done) TextDecoration.LineThrough else null,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { onEvent(TaskEditorEvent.RemoveSubtask(subtask.id)) }) {
-                    Icon(
-                        painterResource(R.drawable.ic_close),
-                        stringResource(R.string.remove_subtask, title),
-                        Modifier.size(AppDimens.IconM),
+                Row(
+                    modifier =
+                        Modifier.weight(1f)
+                            .toggleable(
+                                value = done,
+                                role = Role.Checkbox,
+                                onValueChange = {
+                                    onEvent(TaskEditorEvent.SetSubtaskDone(subtask.id, it))
+                                },
+                            ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = done, onCheckedChange = null)
+                    Text(
+                        title,
+                        style = typography.bodyLarge,
+                        color = if (done) colors.onSurfaceVariant else colors.onSurface,
+                        textDecoration = if (done) TextDecoration.LineThrough else null,
+                        modifier = Modifier.padding(start = PvotSpacing.S),
                     )
                 }
+                PvotIconButton(
+                    icon = painterResource(R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.remove_subtask, title),
+                    onClick = { onEvent(TaskEditorEvent.RemoveSubtask(subtask.id)) },
+                    iconSize = AppDimens.IconM,
+                    colors = PvotIconButtonDefaults.plainColors(),
+                )
             }
         }
         var newSubtask by rememberSaveable { mutableStateOf("") }
@@ -371,11 +375,11 @@ private fun Label(text: String) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DueChips(due: EntryTime?, onEvent: (TaskEditorEvent) -> Unit) {
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     val locale = LocalConfiguration.current.locales[0]
@@ -455,95 +459,55 @@ private fun DueChips(due: EntryTime?, onEvent: (TaskEditorEvent) -> Unit) {
             )
         }
     }
-    if (pickDate) {
-        val initial = dueDate ?: today
-        val picker =
-            rememberDatePickerState(
-                initialSelectedDateMillis =
-                    initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            )
-        DatePickerDialog(
-            onDismissRequest = { pickDate = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        picker.selectedDateMillis?.let {
-                            onEvent(
-                                TaskEditorEvent.SetDate(
-                                    Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                                )
-                            )
-                        }
-                        pickDate = false
-                    }
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        ) {
-            DatePicker(state = picker)
-        }
-    }
-    if (pickTime) {
-        val initial = (due as? EntryTime.DateTime)?.dateTime?.toLocalTime() ?: LocalTime.of(9, 0)
-        val context = LocalContext.current
-        val picker =
-            rememberTimePickerState(
-                initialHour = initial.hour,
-                initialMinute = initial.minute,
-                is24Hour = android.text.format.DateFormat.is24HourFormat(context),
-            )
-        AlertDialog(
-            onDismissRequest = { pickTime = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onEvent(TaskEditorEvent.SetTime(LocalTime.of(picker.hour, picker.minute)))
-                        pickTime = false
-                    }
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel)) }
-            },
-            text = {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TimePicker(state = picker)
-                }
-            },
-        )
-    }
+    PvotDatePickerDialog(
+        visible = pickDate,
+        initial = dueDate ?: today,
+        onDismiss = { pickDate = false },
+        onConfirm = {
+            pickDate = false
+            onEvent(TaskEditorEvent.SetDate(it))
+        },
+        title = stringResource(R.string.pick_date),
+        today = today,
+    )
+    PvotTimePickerDialog(
+        visible = pickTime,
+        initial = (due as? EntryTime.DateTime)?.dateTime?.toLocalTime() ?: ALL_DAY_REMINDER_TIME,
+        onDismiss = { pickTime = false },
+        onConfirm = {
+            pickTime = false
+            onEvent(TaskEditorEvent.SetTime(it))
+        },
+        title = stringResource(R.string.pick_time),
+    )
 }
 
 @Composable
 private fun RepeatChip(rrule: String?, onSelect: (String?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val label = repeatLabel(rrule, RepeatPreset.of(rrule))
-    Box {
-        AssistChip(
-            onClick = { expanded = true },
-            label = { Text(label) },
-            leadingIcon = {
-                Icon(painterResource(R.drawable.ic_repeat), null, Modifier.size(AppDimens.IconM))
-            },
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            RepeatPreset.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.label)) },
-                    onClick = {
-                        onSelect(option.rule)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val preset = RepeatPreset.of(rrule)
+    val label = repeatLabel(rrule, preset)
+    AssistChip(
+        onClick = { choosing = true },
+        label = { Text(label) },
+        leadingIcon = {
+            Icon(painterResource(R.drawable.ic_repeat), null, Modifier.size(AppDimens.IconM))
+        },
+    )
+    val presets = RepeatPreset.entries
+    val entries =
+        presets.map { stringResource(it.label) } + listOfNotNull(label.takeIf { preset == null })
+    PvotChoiceSheet(
+        visible = choosing,
+        title = stringResource(R.string.repeat),
+        entries = entries,
+        selected = preset?.ordinal ?: presets.size,
+        onDismiss = { choosing = false },
+        onSelect = { index ->
+            choosing = false
+            presets.getOrNull(index)?.let { onSelect(it.rule) }
+        },
+    )
 }
 
 @Composable
@@ -564,53 +528,64 @@ private fun alarmLabel(minutes: Int): String =
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AlarmChips(alarms: List<Int>, onEvent: (TaskEditorEvent) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         alarms.forEach { minutes ->
-            val label = alarmLabel(minutes)
-            InputChip(
-                selected = false,
-                onClick = { onEvent(TaskEditorEvent.RemoveAlarm(minutes)) },
-                label = { Text(label) },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(AppDimens.IconM))
-                },
-                trailingIcon = {
-                    Icon(
-                        painterResource(R.drawable.ic_close),
-                        stringResource(R.string.remove_alarm, label),
-                        Modifier.size(AppDimens.IconS),
-                    )
-                },
-            )
+            AlarmPill(alarmLabel(minutes)) { onEvent(TaskEditorEvent.RemoveAlarm(minutes)) }
         }
         val remaining = ALARM_PRESETS - alarms.toSet()
         if (remaining.isNotEmpty()) {
-            Box {
-                AssistChip(
-                    onClick = { expanded = true },
-                    label = { Text(stringResource(R.string.alarm_add)) },
-                    leadingIcon = {
-                        Icon(
-                            painterResource(R.drawable.ic_add),
-                            null,
-                            Modifier.size(AppDimens.IconM),
-                        )
-                    },
-                )
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    remaining.forEach { minutes ->
-                        DropdownMenuItem(
-                            text = { Text(alarmLabel(minutes)) },
-                            onClick = {
-                                onEvent(TaskEditorEvent.AddAlarm(minutes))
-                                expanded = false
-                            },
-                        )
-                    }
-                }
-            }
+            AssistChip(
+                onClick = { adding = true },
+                label = { Text(stringResource(R.string.alarm_add)) },
+                leadingIcon = {
+                    Icon(painterResource(R.drawable.ic_add), null, Modifier.size(AppDimens.IconM))
+                },
+            )
+            PvotChoiceSheet(
+                visible = adding,
+                title = stringResource(R.string.alarm_add),
+                entries = remaining.map { alarmLabel(it) },
+                selected = -1,
+                onDismiss = { adding = false },
+                onSelect = { index ->
+                    adding = false
+                    onEvent(TaskEditorEvent.AddAlarm(remaining[index]))
+                },
+            )
         }
+    }
+}
+
+@Composable
+private fun AlarmPill(label: String, onRemove: () -> Unit) {
+    Row(
+        modifier =
+            Modifier.border(
+                    AppDimens.Hairline,
+                    MaterialTheme.colorScheme.outlineVariant,
+                    MaterialTheme.shapes.small,
+                )
+                .padding(start = PvotSpacing.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_alarm), null, Modifier.size(AppDimens.IconM))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(start = PvotSpacing.S),
+        )
+        PvotIconButton(
+            icon = painterResource(R.drawable.ic_close),
+            contentDescription = stringResource(R.string.remove_alarm, label),
+            onClick = onRemove,
+            iconSize = AppDimens.IconS,
+            colors = PvotIconButtonDefaults.plainColors(),
+        )
     }
 }
 
