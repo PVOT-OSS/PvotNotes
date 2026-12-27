@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -118,6 +119,26 @@ internal fun FeedScreen(
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) onEvent(FeedEvent.UndoTrash(id))
+        }
+    }
+    val resources = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    LaunchedEffect(viewModel) {
+        viewModel.added.collect { added ->
+            val message =
+                added.day?.let {
+                    resources.getString(
+                        R.string.entry_added_on,
+                        bestFormatter("EEEEdMMMM", locale).format(it),
+                    )
+                } ?: resources.getString(R.string.entry_added)
+            val result =
+                snackbar.showSnackbar(
+                    message,
+                    actionLabel = resources.getString(R.string.open),
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) onOpenEntry(added.id)
         }
     }
     val loaded = (state as? UiState.Success)?.data
@@ -270,19 +291,15 @@ private fun periodTitle(period: Period, today: LocalDate, locale: Locale): Strin
                 today -> stringResource(R.string.today)
                 today.minusDays(1) -> stringResource(R.string.yesterday)
                 else ->
-                    DateTimeFormatter.ofPattern(
-                            if (period.start.year == today.year) "EEEE d MMMM"
-                            else "EEEE d MMMM yyyy",
+                    bestFormatter(
+                            if (period.start.year == today.year) "EEEEdMMMM" else "EEEEdMMMMy",
                             locale,
                         )
                         .format(period.start)
             }
         Grouping.WEEK ->
-            stringResource(
-                R.string.week_of,
-                DateTimeFormatter.ofPattern("d MMMM yyyy", locale).format(period.start),
-            )
-        Grouping.MONTH -> DateTimeFormatter.ofPattern("LLLL yyyy", locale).format(period.start)
+            stringResource(R.string.week_of, bestFormatter("dMMMMy", locale).format(period.start))
+        Grouping.MONTH -> bestFormatter("MMMMy", locale).format(period.start)
     }
 
 @Composable
@@ -415,16 +432,15 @@ private fun DayCell(
 @Composable
 private fun monthLabel(first: LocalDate, last: LocalDate, locale: Locale): String {
     if (YearMonth.from(first) == YearMonth.from(last)) {
-        return DateTimeFormatter.ofPattern(
-                DateFormat.getBestDateTimePattern(locale, "MMMMy"),
-                locale,
-            )
-            .format(first)
+        return bestFormatter("MMMMy", locale).format(first)
     }
-    val format =
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMy"), locale)
+    val format = bestFormatter("MMMy", locale)
     return stringResource(R.string.month_range, format.format(first), format.format(last))
 }
+
+/** A formatter with [skeleton]'s fields in the order and style [locale] writes them. */
+private fun bestFormatter(skeleton: String, locale: Locale): DateTimeFormatter =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 
 /** Lays the content out [horizontal] wider on each side than the space it is given. */
 private fun Modifier.bleed(horizontal: Dp): Modifier = layout { measurable, constraints ->
@@ -453,11 +469,13 @@ private fun EntryCard(
         if (grouping == Grouping.DAY) {
             DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(moment)
         } else {
-            DateTimeFormatter.ofPattern("EEE d MMM", locale).format(moment) +
-                ", " +
+            stringResource(
+                R.string.date_and_time,
+                bestFormatter("EEEdMMM", locale).format(moment),
                 DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
                     .withLocale(locale)
-                    .format(moment)
+                    .format(moment),
+            )
         }
     PvotCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -521,7 +539,7 @@ private fun EntryCard(
             }
             if (entry.categories.isNotEmpty()) {
                 Text(
-                    entry.categories.joinToString("  ") { "#$it" },
+                    entry.categories.map { stringResource(R.string.tag, it) }.joinToString("  "),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

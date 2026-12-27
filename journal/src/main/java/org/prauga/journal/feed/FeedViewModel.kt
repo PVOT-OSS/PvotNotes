@@ -12,6 +12,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
@@ -40,6 +43,9 @@ internal class FeedViewModel(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val trashed: StateFlow<Long?> = notices.trashed
+
+    private val addedEntries = Channel<QuickEntry>(Channel.BUFFERED)
+    val added: Flow<QuickEntry> = addedEntries.receiveAsFlow()
 
     private val controls = MutableStateFlow<FeedControls?>(null)
     private val attempt = MutableStateFlow(0)
@@ -124,12 +130,18 @@ internal class FeedViewModel(
                     day?.atTime(12, 0) ?: now.toLocalDateTime().withSecond(0).withNano(0),
                     zone,
                 )
-            val collection = repository.defaultCollection(defaultCollectionName)
-            repository.save(
-                repository
-                    .newEntry(Component.VJOURNAL, collection.id)
-                    .copy(description = body, start = start)
-            )
+            try {
+                val collection = repository.defaultCollection(defaultCollectionName)
+                val id =
+                    repository.save(
+                        repository
+                            .newEntry(Component.VJOURNAL, collection.id)
+                            .copy(description = body, start = start)
+                    )
+                addedEntries.send(QuickEntry(id, day))
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't save a quick entry")
+            }
         }
     }
 
