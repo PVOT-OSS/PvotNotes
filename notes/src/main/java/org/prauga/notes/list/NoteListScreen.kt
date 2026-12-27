@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -466,12 +468,16 @@ private fun SortSheet(current: NoteSort, onEvent: (NoteListEvent) -> Unit, onDis
             PvotSheetItem(
                 title = stringResource(sort.label),
                 modifier = Modifier.semantics { selected = sort == current },
-                icon =
-                    if (sort == current) {
-                        { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                    } else {
-                        null
-                    },
+                // Every option keeps the icon slot so the labels line up; only the current one
+                // shows
+                // its check.
+                icon = {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = if (sort == current) LocalContentColor.current else Color.Transparent,
+                    )
+                },
                 onClick = {
                     onEvent(NoteListEvent.SetSort(sort))
                     onDismiss()
