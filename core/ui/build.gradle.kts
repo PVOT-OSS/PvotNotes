@@ -11,5 +11,9 @@ android { namespace = "org.prauga.notes.core.ui" }
 dependencies {
     api(libs.pvot.design.system)
     api(libs.pvot.core.ui)
-    implementation(project(":core:model"))
+    api(project(":core:model"))
+    implementation(project(":core:data"))
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.timber)
 }

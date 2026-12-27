@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-package org.prauga.notes.trash
+package org.prauga.notes.core.ui.trash
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,18 +39,22 @@ import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
-import org.prauga.notes.R
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
+import org.prauga.notes.core.ui.R
 import org.prauga.notes.core.ui.StateContent
-import org.prauga.notes.displayTitle
 
 @Composable
-internal fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
+fun RecentlyDeletedScreen(
+    viewModel: RecentlyDeletedViewModel,
+    texts: RecentlyDeletedTexts,
+    titleOf: @Composable (Entry) -> String,
+    onBack: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
     val snackbar = remember { SnackbarHostState() }
-    val restored = stringResource(R.string.note_restored)
+    val restored = stringResource(texts.restored)
     LaunchedEffect(viewModel) { viewModel.restored.collect { snackbar.showSnackbar(restored) } }
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var confirmEmpty by rememberSaveable { mutableStateOf(false) }
@@ -59,14 +63,14 @@ internal fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(
-                title = stringResource(R.string.recently_deleted),
+                title = stringResource(R.string.ui_recently_deleted),
                 onBack = onBack,
                 compact = rememberPvotTopBarCompact(listState),
             ) {
                 if (notes.isNotEmpty()) {
                     PvotTopBarAction(
-                        icon = painterResource(R.drawable.ic_delete),
-                        contentDescription = stringResource(R.string.empty_trash),
+                        icon = painterResource(R.drawable.ui_ic_delete),
+                        contentDescription = stringResource(R.string.ui_empty_trash),
                         onClick = { confirmEmpty = true },
                     )
                 }
@@ -77,25 +81,27 @@ internal fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
         StateContent(
             state = state,
             padding = padding,
-            errorTitle = stringResource(R.string.error_title),
-            errorMessage = stringResource(R.string.error_message),
-            onRetry = { onEvent(TrashEvent.Retry) },
+            errorTitle = stringResource(R.string.ui_trash_error_title),
+            errorMessage = stringResource(R.string.ui_trash_error_message),
+            onRetry = { onEvent(RecentlyDeletedEvent.Retry) },
         ) { current ->
-            TrashContent(current, listState, padding, onEvent) { chosen = it.id }
+            TrashContent(current, texts, titleOf, listState, padding, onEvent) { chosen = it.id }
         }
     }
-    notes.firstOrNull { it.id == chosen }?.let { note ->
-        NoteActions(note, onEvent) { chosen = null }
-    }
-    if (confirmEmpty) EmptyTrashDialog(notes.size, onEvent) { confirmEmpty = false }
+    notes
+        .firstOrNull { it.id == chosen }
+        ?.let { note -> NoteActions(note, titleOf(note), onEvent) { chosen = null } }
+    if (confirmEmpty) EmptyTrashDialog(notes.size, texts, onEvent) { confirmEmpty = false }
 }
 
 @Composable
 private fun TrashContent(
     notes: List<Entry>,
+    texts: RecentlyDeletedTexts,
+    titleOf: @Composable (Entry) -> String,
     listState: LazyListState,
     padding: PaddingValues,
-    onEvent: (TrashEvent) -> Unit,
+    onEvent: (RecentlyDeletedEvent) -> Unit,
     onChoose: (Entry) -> Unit,
 ) {
     val now = remember { Instant.now() }
@@ -112,7 +118,7 @@ private fun TrashContent(
     ) {
         item {
             Text(
-                text = stringResource(R.string.trash_explanation),
+                text = stringResource(texts.explanation),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
@@ -121,7 +127,7 @@ private fun TrashContent(
         if (notes.isEmpty()) {
             item {
                 PvotEmptyContent(
-                    message = stringResource(R.string.no_deleted_notes),
+                    message = stringResource(texts.empty),
                     modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
                 )
             }
@@ -129,7 +135,9 @@ private fun TrashContent(
             item {
                 PvotListGroup {
                     notes.forEach { note ->
-                        item { DeletedNoteRow(note, now, onEvent) { onChoose(note) } }
+                        item {
+                            DeletedNoteRow(note, titleOf(note), now, onEvent) { onChoose(note) }
+                        }
                     }
                 }
             }
@@ -140,19 +148,20 @@ private fun TrashContent(
 @Composable
 private fun DeletedNoteRow(
     note: Entry,
+    title: String,
     now: Instant,
-    onEvent: (TrashEvent) -> Unit,
+    onEvent: (RecentlyDeletedEvent) -> Unit,
     onClick: () -> Unit,
 ) {
     val days = note.deletedAt?.let { TrashPolicy.daysLeft(it, now) } ?: 0
     PvotListRow(
-        title = note.displayTitle(),
-        supportingText = pluralStringResource(R.plurals.days_left, days, days),
+        title = title,
+        supportingText = pluralStringResource(R.plurals.ui_days_left, days, days),
         trailing = {
             PvotIconButton(
-                icon = painterResource(R.drawable.ic_restore),
-                contentDescription = stringResource(R.string.restore),
-                onClick = { onEvent(TrashEvent.Restore(note.id)) },
+                icon = painterResource(R.drawable.ui_ic_restore),
+                contentDescription = stringResource(R.string.ui_restore),
+                onClick = { onEvent(RecentlyDeletedEvent.Restore(note.id)) },
             )
         },
         onClick = onClick,
@@ -160,51 +169,61 @@ private fun DeletedNoteRow(
 }
 
 @Composable
-private fun NoteActions(note: Entry, onEvent: (TrashEvent) -> Unit, onDismiss: () -> Unit) {
+private fun NoteActions(
+    note: Entry,
+    title: String,
+    onEvent: (RecentlyDeletedEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
     PvotDialog(
         visible = true,
         onDismissRequest = onDismiss,
-        title = note.displayTitle(),
+        title = title,
         message = note.description.take(PREVIEW_CHARS).takeIf { it.isNotBlank() },
     ) {
         PvotDialogAction(
-            label = stringResource(R.string.restore),
+            label = stringResource(R.string.ui_restore),
             style = PvotDialogActionStyle.Primary,
             onClick = {
-                onEvent(TrashEvent.Restore(note.id))
+                onEvent(RecentlyDeletedEvent.Restore(note.id))
                 onDismiss()
             },
         )
         PvotDialogAction(
-            label = stringResource(R.string.delete_forever),
+            label = stringResource(R.string.ui_delete_forever),
             style = PvotDialogActionStyle.Destructive,
             onClick = {
-                onEvent(TrashEvent.DeleteForever(note.id))
+                onEvent(RecentlyDeletedEvent.DeleteForever(note.id))
                 onDismiss()
             },
         )
-        PvotDialogAction(label = stringResource(R.string.cancel), onClick = onDismiss)
+        PvotDialogAction(label = stringResource(R.string.ui_cancel), onClick = onDismiss)
     }
 }
 
 @Composable
-private fun EmptyTrashDialog(count: Int, onEvent: (TrashEvent) -> Unit, onDismiss: () -> Unit) {
+private fun EmptyTrashDialog(
+    count: Int,
+    texts: RecentlyDeletedTexts,
+    onEvent: (RecentlyDeletedEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
     PvotDialog(
         visible = true,
         onDismissRequest = onDismiss,
-        title = stringResource(R.string.empty_trash_title),
-        message = pluralStringResource(R.plurals.empty_trash_message, count, count),
+        title = stringResource(texts.emptyAllTitle),
+        message = pluralStringResource(texts.emptyAllMessage, count, count),
         destructive = true,
     ) {
         PvotDialogAction(
-            label = stringResource(R.string.delete_forever),
+            label = stringResource(R.string.ui_delete_forever),
             style = PvotDialogActionStyle.Destructive,
             onClick = {
-                onEvent(TrashEvent.Empty)
+                onEvent(RecentlyDeletedEvent.Empty)
                 onDismiss()
             },
         )
-        PvotDialogAction(label = stringResource(R.string.cancel), onClick = onDismiss)
+        PvotDialogAction(label = stringResource(R.string.ui_cancel), onClick = onDismiss)
     }
 }
 

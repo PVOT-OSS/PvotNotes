@@ -13,7 +13,7 @@ import android.database.sqlite.SQLiteException
 import android.graphics.drawable.Icon
 import kotlinx.coroutines.launch
 import org.prauga.notes.core.model.Component
-import org.prauga.notes.trash.TrashPolicy
+import org.prauga.notes.core.ui.trash.TrashPolicy
 import timber.log.Timber
 
 class NotesApplication : Application() {

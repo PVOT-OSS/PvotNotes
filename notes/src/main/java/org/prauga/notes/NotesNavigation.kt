@@ -19,14 +19,16 @@ import org.prauga.notes.archive.ArchiveScreen
 import org.prauga.notes.archive.ArchiveViewModel
 import org.prauga.notes.collections.CollectionsScreen
 import org.prauga.notes.collections.CollectionsViewModel
+import org.prauga.notes.core.model.Component
+import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
+import org.prauga.notes.core.ui.trash.RecentlyDeletedTexts
+import org.prauga.notes.core.ui.trash.RecentlyDeletedViewModel
 import org.prauga.notes.editor.NoteEditorScreen
 import org.prauga.notes.editor.NoteEditorViewModel
 import org.prauga.notes.list.NoteListScreen
 import org.prauga.notes.list.NoteListViewModel
 import org.prauga.notes.settings.SettingsScreen
 import org.prauga.notes.settings.SettingsViewModel
-import org.prauga.notes.trash.TrashScreen
-import org.prauga.notes.trash.TrashViewModel
 
 @Serializable internal data object NoteList : NavKey
 
@@ -115,8 +117,11 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                     )
                 }
                 entry<Trash> {
-                    TrashScreen(
-                        viewModel = viewModel { TrashViewModel(repository) },
+                    RecentlyDeletedScreen(
+                        viewModel =
+                            viewModel { RecentlyDeletedViewModel(repository, Component.VJOURNAL) },
+                        texts = TrashTexts,
+                        titleOf = { it.displayTitle() },
                         onBack = { backStack.removeLastOrNull() },
                     )
                 }
@@ -139,3 +144,12 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
             },
     )
 }
+
+private val TrashTexts =
+    RecentlyDeletedTexts(
+        explanation = R.string.trash_explanation,
+        empty = R.string.no_deleted_notes,
+        emptyAllTitle = R.string.empty_trash_title,
+        emptyAllMessage = R.plurals.empty_trash_message,
+        restored = R.string.note_restored,
+    )

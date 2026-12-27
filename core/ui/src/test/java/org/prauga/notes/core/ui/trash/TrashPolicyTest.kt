@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-package org.prauga.notes.trash
+package org.prauga.notes.core.ui.trash
 
 import java.time.Duration
 import java.time.Instant
@@ -18,7 +18,10 @@ class TrashPolicyTest {
 
     @Test
     fun aPartDayCountsAsADay() {
-        assertEquals(1, TrashPolicy.daysLeft(deleted, deleted.plus(Duration.ofDays(29).plusHours(5))))
+        assertEquals(
+            1,
+            TrashPolicy.daysLeft(deleted, deleted.plus(Duration.ofDays(29).plusHours(5))),
+        )
     }
 
     @Test
