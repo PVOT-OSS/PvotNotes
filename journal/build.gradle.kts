@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
     implementation(libs.pvot.design.system)
+    implementation(libs.pvot.app.lock)
     implementation(libs.pvot.core.ui)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)

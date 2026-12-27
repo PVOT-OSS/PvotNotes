@@ -35,6 +35,8 @@
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="more_options">More options</string>
+    <string name="settings">Settings</string>
+    <string name="privacy">Privacy</string>
     <string name="undo">Undo</string>
     <string name="recently_deleted">Recently deleted</string>
     <string name="entry_moved_to_trash">Entry moved to Recently deleted</string>

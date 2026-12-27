@@ -18,7 +18,8 @@ ads, no analytics and no tracking, and it has no permission to use the internet.
 - **Your entries**: each entry's date and time, title, text and tags, when it was created and last
   changed, and an internal identifier and revision number.
 - **Your photos**: copies of the photos you add to an entry.
-- **A setting**: whether the timeline is grouped by day, week or month.
+- **Settings**: whether the timeline is grouped by day, week or month, and whether the app lock is on
+  and how soon it locks.
 
 All of this stays in the app's private storage. A deleted entry goes to Recently deleted with its
 photo copies, where it stays for 30 days, until you restore it or delete it for good; then the entry
@@ -34,7 +35,7 @@ the original. The app can't see the rest of your gallery and needs no storage pe
 ## Backups
 
 If you turn on Android's device backup, Android may include your entries, their photos and the
-app's setting in your device backup or in a transfer to a new device (for example, Google's backup
+app's settings in your device backup or in a transfer to a new device (for example, Google's backup
 on most devices), under the terms of that backup service. The app itself never sends them anywhere.
 You can turn backup off in your device's settings.
 
@@ -65,9 +66,12 @@ launcher can rank its shortcuts. This stays on your device.
 
 ## Permissions
 
-The app requests no permissions. The only one listed in the app,
-`org.prauga.journal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, is added by the AndroidX library to keep
-the app's internal broadcasts private; it gives the app no access to your data.
+The app asks you for no permissions. It lists two that Android grants without asking:
+
+- `USE_BIOMETRIC`, for the app lock: when it is on, Android checks your fingerprint, face or screen
+  lock and only tells the app whether it was you. The app never sees or stores them.
+- `org.prauga.journal.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, added by the AndroidX library to
+  keep the app's internal broadcasts private; it gives the app no access to your data.
 
 The app does not have the `INTERNET` permission.
 

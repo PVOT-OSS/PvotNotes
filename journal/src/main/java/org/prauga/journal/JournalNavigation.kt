@@ -19,6 +19,7 @@ import org.prauga.journal.editor.EntryEditorScreen
 import org.prauga.journal.editor.EntryEditorViewModel
 import org.prauga.journal.feed.FeedScreen
 import org.prauga.journal.feed.FeedViewModel
+import org.prauga.journal.settings.SettingsScreen
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
 import org.prauga.notes.core.ui.trash.RecentlyDeletedTexts
@@ -37,6 +38,8 @@ internal data class EntryEditor(
 ) : NavKey
 
 @Serializable internal data object Trash : NavKey
+
+@Serializable internal data object Settings : NavKey
 
 @Composable
 internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Unit) {
@@ -75,8 +78,10 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
                         onOpenEntry = { backStack.add(EntryEditor(id = it)) },
                         onNewEntry = { day -> backStack.add(EntryEditor(date = day?.toString())) },
                         onOpenTrash = { backStack.add(Trash) },
+                        onOpenSettings = { backStack.add(Settings) },
                     )
                 }
+                entry<Settings> { SettingsScreen(onBack = { backStack.removeLastOrNull() }) }
                 entry<Trash> {
                     RecentlyDeletedScreen(
                         viewModel =
