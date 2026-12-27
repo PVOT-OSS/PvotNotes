@@ -19,7 +19,7 @@ import org.prauga.reminders.alarm.Trigger
 import org.prauga.reminders.alarm.dueBetween
 import org.prauga.reminders.alarm.nextAfter
 import org.prauga.reminders.alarm.triggers
-import org.prauga.reminders.list.DayWords
+import org.prauga.reminders.list.DueText
 import org.prauga.reminders.list.Priority
 import org.prauga.reminders.list.Section
 import org.prauga.reminders.list.dueLabel
@@ -84,8 +84,9 @@ class TaskLogicTest {
 
     @Test
     fun labelsDueDates() {
-        val words = DayWords("Today", "Tomorrow", "Yesterday")
-        val label = { due: EntryTime -> dueLabel(due, today, zone, words, Locale.UK) }
+        val text =
+            DueText("Today", "Tomorrow", "Yesterday", "EEE d MMM", "d MMM yyyy", "%1\$s, %2\$s")
+        val label = { due: EntryTime -> dueLabel(due, today, zone, text, Locale.UK) }
         assertEquals("Today, 18:00", label(at(18)))
         assertEquals("Tomorrow", label(EntryTime.Date(today.plusDays(1))))
         assertEquals("Yesterday", label(EntryTime.Date(today.minusDays(1))))

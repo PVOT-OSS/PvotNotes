@@ -84,10 +84,10 @@ import org.prauga.notes.core.model.EntryTime
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
 import org.prauga.reminders.R
-import org.prauga.reminders.list.DayWords
 import org.prauga.reminders.list.Priority
 import org.prauga.reminders.list.dueLabel
 import org.prauga.reminders.list.label
+import org.prauga.reminders.list.rememberDueText
 
 private val ALARM_PRESETS = listOf(0, 10, 60, 24 * 60)
 
@@ -321,8 +321,14 @@ private fun DueChips(due: EntryTime?, onEvent: (TaskEditorEvent) -> Unit) {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     val locale = LocalConfiguration.current.locales[0]
+    val dueDate =
+        when (due) {
+            is EntryTime.Date -> due.date
+            is EntryTime.DateTime -> due.dateTime.toLocalDate()
+            null -> null
+        }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
-        if (due == null) {
+        if (dueDate == null) {
             AssistChip(
                 onClick = { onEvent(TaskEditorEvent.SetDate(today)) },
                 label = { Text(stringResource(R.string.today)) },
@@ -339,21 +345,12 @@ private fun DueChips(due: EntryTime?, onEvent: (TaskEditorEvent) -> Unit) {
                 },
             )
         } else {
-            val words =
-                DayWords(
-                    stringResource(R.string.today),
-                    stringResource(R.string.tomorrow),
-                    stringResource(R.string.yesterday),
-                )
-            val dateOnly =
-                when (due) {
-                    is EntryTime.Date -> due
-                    is EntryTime.DateTime -> EntryTime.Date(due.dateTime.toLocalDate())
-                }
             InputChip(
                 selected = true,
                 onClick = { pickDate = true },
-                label = { Text(dueLabel(dateOnly, today, zone, words, locale)) },
+                label = {
+                    Text(dueLabel(EntryTime.Date(dueDate), today, zone, rememberDueText(), locale))
+                },
                 leadingIcon = {
                     Icon(painterResource(R.drawable.ic_event), null, Modifier.size(AppDimens.IconM))
                 },
@@ -401,11 +398,7 @@ private fun DueChips(due: EntryTime?, onEvent: (TaskEditorEvent) -> Unit) {
         }
     }
     if (pickDate) {
-        val initial =
-            (due?.let {
-                if (it is EntryTime.Date) it.date
-                else (it as EntryTime.DateTime).dateTime.toLocalDate()
-            } ?: today)
+        val initial = dueDate ?: today
         val picker =
             rememberDatePickerState(
                 initialSelectedDateMillis =

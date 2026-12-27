@@ -18,6 +18,7 @@
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
     <string name="yesterday">Yesterday</string>
+    <string name="due_date_time">%1$s, %2$s</string>
     <string name="mark_done">Mark %1$s done</string>
     <string name="mark_not_done">Mark %1$s not done</string>
     <string name="subtask_progress">%1$d/%2$d</string>

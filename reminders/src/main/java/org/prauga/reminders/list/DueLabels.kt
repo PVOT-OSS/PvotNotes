@@ -15,24 +15,27 @@ internal fun dueLabel(
     due: EntryTime,
     today: LocalDate,
     zone: ZoneId,
-    words: DayWords,
+    text: DueText,
     locale: Locale,
 ): String {
     val date = due.localDate(zone)
     val day =
         when {
-            date == today -> words.today
-            date == today.plusDays(1) -> words.tomorrow
-            date == today.minusDays(1) -> words.yesterday
+            date == today -> text.today
+            date == today.plusDays(1) -> text.tomorrow
+            date == today.minusDays(1) -> text.yesterday
             date > today && date < today.plusDays(7) ->
                 DateTimeFormatter.ofPattern("EEEE", locale).format(date)
-            date.year == today.year -> DateTimeFormatter.ofPattern("EEE d MMM", locale).format(date)
-            else -> DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(date)
+            date.year == today.year ->
+                DateTimeFormatter.ofPattern(text.weekdayDate, locale).format(date)
+            else -> DateTimeFormatter.ofPattern(text.fullDate, locale).format(date)
         }
     if (due !is EntryTime.DateTime) return day
     val time =
         due.zone?.let { due.dateTime.atZone(it).withZoneSameInstant(zone).toLocalTime() }
             ?: due.dateTime.toLocalTime()
-    return "$day, " +
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time)
+    return text.dateTime.format(
+        day,
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time),
+    )
 }

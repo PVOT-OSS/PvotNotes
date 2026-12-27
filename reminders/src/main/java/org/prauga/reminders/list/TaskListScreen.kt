@@ -258,12 +258,6 @@ private fun TaskRowCard(
 private fun MetaRow(row: TaskRow, overdue: Boolean, now: Instant) {
     val task = row.task
     val zone = ZoneId.systemDefault()
-    val words =
-        DayWords(
-            stringResource(R.string.today),
-            stringResource(R.string.tomorrow),
-            stringResource(R.string.yesterday),
-        )
     val parts = buildList {
         task.due?.let {
             add(
@@ -271,7 +265,7 @@ private fun MetaRow(row: TaskRow, overdue: Boolean, now: Instant) {
                     it,
                     now.atZone(zone).toLocalDate(),
                     zone,
-                    words,
+                    rememberDueText(),
                     LocalConfiguration.current.locales[0],
                 )
             )

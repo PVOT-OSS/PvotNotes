@@ -20,8 +20,8 @@ import java.util.Locale
 import org.prauga.notes.core.model.Entry
 import org.prauga.reminders.MainActivity
 import org.prauga.reminders.R
-import org.prauga.reminders.list.DayWords
 import org.prauga.reminders.list.dueLabel
+import org.prauga.reminders.list.dueText
 import timber.log.Timber
 
 internal class ReminderNotifier(private val context: Context) {
@@ -54,17 +54,18 @@ internal class ReminderNotifier(private val context: Context) {
             return
         }
         val zone = ZoneId.systemDefault()
-        val words =
-            DayWords(
-                context.getString(R.string.today),
-                context.getString(R.string.tomorrow),
-                context.getString(R.string.yesterday),
-            )
+        val locale = Locale.getDefault()
         val text =
             task.due?.let {
                 context.getString(
                     R.string.notification_due,
-                    dueLabel(it, LocalDate.now(zone), zone, words, Locale.getDefault()),
+                    dueLabel(
+                        it,
+                        LocalDate.now(zone),
+                        zone,
+                        dueText(context.resources, locale),
+                        locale,
+                    ),
                 )
             }
         val notification =
