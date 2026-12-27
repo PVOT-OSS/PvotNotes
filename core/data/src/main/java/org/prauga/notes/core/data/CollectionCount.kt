@@ -3,4 +3,10 @@
 
 package org.prauga.notes.core.data
 
-data class CollectionCount(val id: Long, val name: String, val color: Int?, val count: Int)
+data class CollectionCount(
+    val id: Long,
+    val name: String,
+    val color: Int?,
+    val count: Int,
+    val icon: String? = null,
+)

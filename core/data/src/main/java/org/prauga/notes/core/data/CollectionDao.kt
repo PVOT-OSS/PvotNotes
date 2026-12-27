@@ -16,7 +16,7 @@ interface CollectionDao {
     @Query(
         """
         SELECT collections.id AS id, collections.name AS name, collections.color AS color,
-               COUNT(entries.id) AS count
+               collections.icon AS icon, COUNT(entries.id) AS count
         FROM collections LEFT JOIN entries
           ON entries.collection_id = collections.id AND entries.component = :component
           AND entries.deleted_at IS NULL AND entries.archived = 0

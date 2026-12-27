@@ -3,4 +3,10 @@
 
 package org.prauga.notes.core.model
 
-data class EntryCollection(val id: Long = 0, val name: String, val color: Int? = null)
+/** [icon] is one emoji (a single grapheme), or null for none. */
+data class EntryCollection(
+    val id: Long = 0,
+    val name: String,
+    val color: Int? = null,
+    val icon: String? = null,
+)

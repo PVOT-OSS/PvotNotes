@@ -79,6 +79,36 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun keepsJournalsFromVersionFourWithoutIcons() {
+        helper.createDatabase(DB, 4).use { db ->
+            db.execSQL("INSERT INTO collections (id, name, color) VALUES (1, 'Journal', NULL)")
+            db.execSQL("INSERT INTO collections (id, name, color) VALUES (2, 'Travel', -16776961)")
+            db.execSQL(
+                "INSERT INTO entries (id, uid, component, collection_id, summary, description, created," +
+                    " last_modified, sequence, pinned, archived) VALUES (1, 'u1', 'VJOURNAL', 2, 'Kept'," +
+                    " 'body', 0, 0, 0, 0, 0)"
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 5, true).use { db ->
+            db.query("SELECT id, name, color, icon FROM collections ORDER BY id").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Journal", c.getString(1))
+                assertTrue(c.isNull(2))
+                assertTrue(c.isNull(3))
+                assertTrue(c.moveToNext())
+                assertEquals("Travel", c.getString(1))
+                assertEquals(-16776961, c.getInt(2))
+                assertTrue(c.isNull(3))
+            }
+            db.query("SELECT summary, collection_id FROM entries WHERE id = 1").use { c ->
+                assertTrue(c.moveToFirst())
+                assertEquals("Kept", c.getString(0))
+                assertEquals(2, c.getLong(1))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

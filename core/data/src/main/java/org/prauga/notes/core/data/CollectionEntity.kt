@@ -3,6 +3,7 @@
 
 package org.prauga.notes.core.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -11,4 +12,5 @@ data class CollectionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val color: Int?,
+    @ColumnInfo(defaultValue = "NULL") val icon: String? = null,
 )

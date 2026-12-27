@@ -131,7 +131,7 @@ class EntryRepositoryTest {
     @Test
     fun countsEntriesPerCollection() = runTest {
         val first = repository.defaultCollection("Notes")
-        val second = repository.saveCollection(EntryCollection(name = "Work"))
+        val second = repository.saveCollection(EntryCollection(name = "Work", icon = "🧳"))
         repository.save(repository.newEntry(Component.VJOURNAL, first.id).copy(summary = "a"))
         repository.save(repository.newEntry(Component.VJOURNAL, second).copy(summary = "b"))
         repository.save(repository.newEntry(Component.VJOURNAL, second).copy(summary = "c"))
@@ -139,7 +139,7 @@ class EntryRepositoryTest {
         assertEquals(
             listOf(
                 CollectionCount(first.id, "Notes", null, 1),
-                CollectionCount(second, "Work", null, 2),
+                CollectionCount(second, "Work", null, 2, icon = "🧳"),
             ),
             repository.observeCollectionCounts(Component.VJOURNAL).first(),
         )

@@ -72,9 +72,11 @@ internal fun EntryWithRelations.toModel() =
             attachments.sortedBy { it.position }.map { Attachment(it.uri, it.mimeType, it.name) },
     )
 
-internal fun CollectionEntity.toModel() = EntryCollection(id = id, name = name, color = color)
+internal fun CollectionEntity.toModel() =
+    EntryCollection(id = id, name = name, color = color, icon = icon)
 
-internal fun EntryCollection.toEntity() = CollectionEntity(id = id, name = name, color = color)
+internal fun EntryCollection.toEntity() =
+    CollectionEntity(id = id, name = name, color = color, icon = icon)
 
 private fun EntryTime.toColumns() =
     when (this) {
