@@ -23,6 +23,15 @@ android {
     }
 }
 
+// The baseline profile is collected on nonMinifiedRelease, which still runs R8 under AGP 9: its
+// names
+// must stay real for the profile to apply to the release build.
+androidComponents {
+    onVariants(selector().withBuildType("nonMinifiedRelease")) {
+        it.proguardFiles.add(layout.projectDirectory.file("baseline-profile-rules.pro"))
+    }
+}
+
 dependencies {
     baselineProfile(project(":notes-baselineprofile"))
     implementation(libs.androidx.profileinstaller)
