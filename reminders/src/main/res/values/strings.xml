@@ -42,8 +42,7 @@
     <string name="task_deleted">This reminder was deleted</string>
     <string name="undo">Undo</string>
     <string name="recently_deleted">Recently deleted</string>
-    <string name="trash_explanation">Deleted reminders stay here for 30 days, then they are deleted forever.</string>
-    <string name="no_deleted_tasks">No recently deleted reminders</string>
+    <string name="trash_empty">Deleted reminders stay here for 30 days</string>
     <string name="empty_trash_title">Delete all these reminders forever?</string>
     <plurals name="empty_trash_message">
         <item quantity="one">%d reminder will be deleted with its subtasks. You can\'t undo this.</item>

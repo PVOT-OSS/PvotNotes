@@ -153,8 +153,7 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
 
 private val TrashTexts =
     RecentlyDeletedTexts(
-        explanation = R.string.trash_explanation,
-        empty = R.string.no_deleted_entries,
+        empty = R.string.trash_empty,
         emptyAllTitle = R.string.empty_trash_title,
         emptyAllMessage = R.plurals.empty_trash_message,
         restored = R.string.entry_restored,

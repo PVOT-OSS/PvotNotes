@@ -135,8 +135,7 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
 
 private val TrashTexts =
     RecentlyDeletedTexts(
-        explanation = R.string.trash_explanation,
-        empty = R.string.no_deleted_tasks,
+        empty = R.string.trash_empty,
         emptyAllTitle = R.string.empty_trash_title,
         emptyAllMessage = R.plurals.empty_trash_message,
         restored = R.string.task_restored,

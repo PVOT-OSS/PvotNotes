@@ -151,8 +151,7 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
 
 private val TrashTexts =
     RecentlyDeletedTexts(
-        explanation = R.string.trash_explanation,
-        empty = R.string.no_deleted_notes,
+        empty = R.string.trash_empty,
         emptyAllTitle = R.string.empty_trash_title,
         emptyAllMessage = R.plurals.empty_trash_message,
         restored = R.string.note_restored,

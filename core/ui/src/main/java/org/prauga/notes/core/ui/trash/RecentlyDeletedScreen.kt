@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,14 +115,6 @@ private fun TrashContent(
                 bottom = padding.calculateBottomPadding() + PvotSpacing.L,
             ),
     ) {
-        item {
-            Text(
-                text = stringResource(texts.explanation),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
-            )
-        }
         if (notes.isEmpty()) {
             item {
                 PvotEmptyContent(

@@ -101,8 +101,7 @@
     <string name="recently_deleted">Recently deleted</string>
     <string name="entry_moved_to_trash">Entry moved to Recently deleted</string>
     <string name="entry_restored">Entry restored</string>
-    <string name="trash_explanation">Deleted entries and their photos stay here for 30 days, then they are deleted forever.</string>
-    <string name="no_deleted_entries">No recently deleted entries</string>
+    <string name="trash_empty">Deleted entries stay here for 30 days</string>
     <string name="empty_trash_title">Delete all these entries forever?</string>
     <plurals name="empty_trash_message">
         <item quantity="one">%d entry and its photos will be deleted. You can\'t undo this.</item>

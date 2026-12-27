@@ -75,8 +75,7 @@
         <item quantity="one">Imported %d note</item>
         <item quantity="other">Imported %d notes</item>
     </plurals>
-    <string name="no_archived_notes">No archived notes</string>
-    <string name="archive_empty">Archived notes stay here, out of your list, until you unarchive them.</string>
+    <string name="archive_empty">Archived notes show up here</string>
     <string name="cancel">Cancel</string>
     <string name="note_moved_to_trash">Note moved to Recently deleted</string>
     <string name="note_archived">Note archived</string>
@@ -86,8 +85,7 @@
     <string name="open_error_title">Couldn\'t open this note</string>
     <string name="undo">Undo</string>
     <string name="recently_deleted">Recently deleted</string>
-    <string name="trash_explanation">Deleted notes stay here for 30 days, then they are deleted forever.</string>
-    <string name="no_deleted_notes">No recently deleted notes</string>
+    <string name="trash_empty">Deleted notes stay here for 30 days</string>
     <string name="empty_trash_title">Delete all these notes forever?</string>
     <plurals name="empty_trash_message">
         <item quantity="one">%d note will be deleted. You can\'t undo this.</item>
