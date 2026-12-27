@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.prauga.pvot.designsystem.motion.PvotPageTransitions
 import kotlinx.serialization.Serializable
 import org.prauga.journal.editor.EntryEditorScreen
 import org.prauga.journal.editor.EntryEditorViewModel
@@ -65,6 +66,9 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
+        transitionSpec = { PvotPageTransitions.push() },
+        popTransitionSpec = { PvotPageTransitions.pop() },
+        predictivePopTransitionSpec = { PvotPageTransitions.pop() },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),

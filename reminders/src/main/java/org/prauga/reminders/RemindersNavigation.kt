@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.prauga.pvot.designsystem.motion.PvotPageTransitions
 import kotlinx.serialization.Serializable
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
@@ -66,6 +67,9 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
+        transitionSpec = { PvotPageTransitions.push() },
+        popTransitionSpec = { PvotPageTransitions.pop() },
+        predictivePopTransitionSpec = { PvotPageTransitions.pop() },
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
