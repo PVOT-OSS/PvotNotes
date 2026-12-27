@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Privacy Policy — Journal
 
-_Effective 25 December 2026_
+_Effective 27 December 2026_
 
 Journal (package `org.prauga.journal`) is a diary app published by Saalim Quadri for PVOT-OSS. This
 policy explains what the app does with your data.
@@ -20,9 +20,10 @@ ads, no analytics and no tracking, and it has no permission to use the internet.
 - **Your photos**: copies of the photos you add to an entry.
 - **A setting**: whether the timeline is grouped by day, week or month.
 
-All of this stays in the app's private storage. Deleting an entry removes it and its photo copies
-from the app straight away; the originals in your gallery are not touched. Everything is deleted
-when you clear the app's storage or uninstall it.
+All of this stays in the app's private storage. A deleted entry goes to Recently deleted with its
+photo copies, where it stays for 30 days, until you restore it or delete it for good; then the entry
+and its photo copies are removed from the app. The originals in your gallery are not touched.
+Everything is deleted when you clear the app's storage or uninstall it.
 
 ## Photos
 

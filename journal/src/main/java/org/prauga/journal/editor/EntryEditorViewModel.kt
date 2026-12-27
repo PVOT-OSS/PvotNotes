@@ -32,6 +32,7 @@ import kotlinx.coroutines.sync.withLock
 import org.prauga.journal.AttachmentStore
 import org.prauga.journal.EntryEditor
 import org.prauga.journal.feed.moment
+import org.prauga.journal.notice.EntryNotices
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.model.Component
@@ -48,6 +49,7 @@ internal class EntryEditorViewModel(
     private val key: EntryEditor,
     private val defaultCollectionName: String,
     private val applicationScope: CoroutineScope,
+    private val notices: EntryNotices,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val form = MutableStateFlow<EntryEditorState?>(null)
@@ -174,14 +176,18 @@ internal class EntryEditorViewModel(
     }
 
     private fun delete() {
+        if (deleted) return
         deleted = true
-        val current = entry
-        val photos = form.value?.attachments.orEmpty() + current?.attachments.orEmpty()
+        val base = entry
+        val state = form.value
         applicationScope.launch {
             saveLock.withLock {
-                if (current != null && current.id != 0L) repository.delete(current.id)
+                val id = if (base != null && state != null) persist(base, state) else 0L
+                if (id != 0L) {
+                    repository.moveToTrash(id)
+                    notices.postTrashed(id)
+                }
             }
-            store.delete(photos.distinct())
         }
         closed.trySend(EntryEditorEffect.Closed)
     }
@@ -201,23 +207,32 @@ internal class EntryEditorViewModel(
             val base = entry ?: return@withLock
             if (deleted) return@withLock
             val state = form.value ?: return@withLock
-            val updated =
-                base.copy(
-                    summary = state.title.trim(),
-                    description = state.body,
-                    categories = state.categories,
-                    attachments = state.attachments,
-                    start = EntryTime.DateTime(state.moment, ZoneId.systemDefault()),
-                )
-            if (updated.id == 0L && updated.isBlank()) return@withLock
-            if (updated.id != 0L && updated == base) return@withLock
-            val id = repository.save(updated, newRevision = !revised)
-            revised = true
+            val id = persist(base, state)
+            if (id == 0L) return@withLock
             savedStateHandle[KEY_ID] = id
             val stored = repository.getEntry(id) ?: return@withLock
             entry = stored
             form.update { it?.copy(lastModified = stored.lastModified, saved = true) }
         }
+
+    /** Stores [state] over [base] when it changed; the entry's id, or 0 when there is none. */
+    private suspend fun persist(base: Entry, state: EntryEditorState): Long {
+        val updated = base.updatedWith(state)
+        if (updated.id == 0L && updated.isBlank()) return 0L
+        if (updated.id != 0L && updated == base) return updated.id
+        val id = repository.save(updated, newRevision = !revised)
+        revised = true
+        return id
+    }
+
+    private fun Entry.updatedWith(state: EntryEditorState) =
+        copy(
+            summary = state.title.trim(),
+            description = state.body,
+            categories = state.categories,
+            attachments = state.attachments,
+            start = EntryTime.DateTime(state.moment, ZoneId.systemDefault()),
+        )
 
     private fun dateOrNull(iso: String): LocalDate? =
         try {

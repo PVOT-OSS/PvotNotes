@@ -9,7 +9,13 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.database.sqlite.SQLiteException
 import android.graphics.drawable.Icon
+import java.time.Instant
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import org.prauga.notes.core.model.Component
+import org.prauga.notes.core.ui.trash.TrashPolicy
 import timber.log.Timber
 
 class JournalApplication : Application() {
@@ -28,6 +34,22 @@ class JournalApplication : Application() {
                 )
                 .build()
         getSystemService(ShortcutManager::class.java)?.dynamicShortcuts = listOf(newEntry)
+        container.applicationScope.launch { purgeTrash() }
+    }
+
+    private suspend fun purgeTrash() {
+        val repository = container.repository
+        try {
+            val cutoff = Instant.now().minus(TrashPolicy.KeepFor)
+            val expired =
+                repository.observeDeleted(Component.VJOURNAL).first().filter {
+                    it.deletedAt?.isBefore(cutoff) == true
+                }
+            container.attachments.delete(expired.flatMap { it.attachments })
+            expired.forEach { repository.delete(it.id) }
+        } catch (e: SQLiteException) {
+            Timber.e(e, "Couldn't purge old deleted entries")
+        }
     }
 
     companion object {

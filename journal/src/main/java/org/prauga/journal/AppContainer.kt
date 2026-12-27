@@ -7,6 +7,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.prauga.journal.notice.EntryNotices
 import org.prauga.notes.core.data.EntryDatabase
 import org.prauga.notes.core.data.EntryRepository
 
@@ -16,6 +17,7 @@ internal class AppContainer(context: Context) {
     val repository: EntryRepository by lazy {
         EntryRepository(EntryDatabase.create(context, "journal.db"))
     }
+    val notices = EntryNotices()
     val attachments = AttachmentStore(context.filesDir, context.contentResolver)
     val preferences =
         JournalPreferences(context.getSharedPreferences("journal", Context.MODE_PRIVATE))

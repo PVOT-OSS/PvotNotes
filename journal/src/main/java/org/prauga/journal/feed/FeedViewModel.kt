@@ -3,6 +3,7 @@
 
 package org.prauga.journal.feed
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prauga.pvot.coreui.UiState
@@ -21,16 +22,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.prauga.journal.JournalPreferences
+import org.prauga.journal.notice.EntryNotices
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.model.EntryTime
+import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class FeedViewModel(
     private val repository: EntryRepository,
     private val preferences: JournalPreferences,
     private val defaultCollectionName: String,
+    private val notices: EntryNotices,
 ) : ViewModel() {
+    val trashed: StateFlow<Long?> = notices.trashed
+
     private val controls = MutableStateFlow<FeedControls?>(null)
     private val attempt = MutableStateFlow(0)
 
@@ -67,6 +73,16 @@ internal class FeedViewModel(
                 }
             is FeedEvent.QuickAdd -> quickAdd(event.text)
             FeedEvent.Retry -> attempt.update { it + 1 }
+            is FeedEvent.TrashNoticeShown -> notices.handled(event.id)
+            is FeedEvent.UndoTrash -> viewModelScope.launch { restore(event.id) }
+        }
+    }
+
+    private suspend fun restore(id: Long) {
+        try {
+            repository.restore(id)
+        } catch (e: SQLiteException) {
+            Timber.e(e, "Couldn't restore entry %d", id)
         }
     }
 

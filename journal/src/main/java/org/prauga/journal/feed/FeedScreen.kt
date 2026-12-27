@@ -28,10 +28,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,8 +57,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotMenu
+import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
@@ -66,6 +74,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.flow.filterNotNull
 import org.prauga.journal.AttachmentImage
 import org.prauga.journal.R
 import org.prauga.notes.core.model.Attachment
@@ -80,14 +89,45 @@ internal fun FeedScreen(
     fileOf: (Attachment) -> File?,
     onOpenEntry: (Long) -> Unit,
     onNewEntry: (LocalDate?) -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
+    val snackbar = remember { SnackbarHostState() }
+    val trashedMessage = stringResource(R.string.entry_moved_to_trash)
+    val undo = stringResource(R.string.undo)
+    LaunchedEffect(viewModel) {
+        viewModel.trashed.filterNotNull().collect { id ->
+            onEvent(FeedEvent.TrashNoticeShown(id))
+            val result =
+                snackbar.showSnackbar(
+                    trashedMessage,
+                    actionLabel = undo,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) onEvent(FeedEvent.UndoTrash(id))
+        }
+    }
     val loaded = (state as? UiState.Success)?.data
     val listState = rememberLazyListState()
     val compact = rememberPvotTopBarCompact(listState)
     PvotScreenScaffold(
-        topBar = { PvotTopBar(title = stringResource(R.string.app_name), compact = compact) },
+        topBar = {
+            PvotTopBar(title = stringResource(R.string.app_name), compact = compact) {
+                PvotMenu(
+                    entries =
+                        listOf(
+                            PvotMenuItem(
+                                label = stringResource(R.string.recently_deleted),
+                                onClick = onOpenTrash,
+                                icon = R.drawable.ic_delete,
+                            )
+                        ),
+                    contentDescription = stringResource(R.string.more_options),
+                )
+            }
+        },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(
                 icon = painterResource(R.drawable.ic_add),

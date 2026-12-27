@@ -19,6 +19,10 @@ import org.prauga.journal.editor.EntryEditorScreen
 import org.prauga.journal.editor.EntryEditorViewModel
 import org.prauga.journal.feed.FeedScreen
 import org.prauga.journal.feed.FeedViewModel
+import org.prauga.notes.core.model.Component
+import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
+import org.prauga.notes.core.ui.trash.RecentlyDeletedTexts
+import org.prauga.notes.core.ui.trash.RecentlyDeletedViewModel
 
 @Serializable internal data object Feed : NavKey
 
@@ -31,6 +35,8 @@ internal data class EntryEditor(
     val date: String? = null,
     val image: String? = null,
 ) : NavKey
+
+@Serializable internal data object Trash : NavKey
 
 @Composable
 internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Unit) {
@@ -62,11 +68,32 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
                                     container.repository,
                                     container.preferences,
                                     container.defaultCollectionName,
+                                    container.notices,
                                 )
                             },
                         fileOf = container.attachments::file,
                         onOpenEntry = { backStack.add(EntryEditor(id = it)) },
                         onNewEntry = { day -> backStack.add(EntryEditor(date = day?.toString())) },
+                        onOpenTrash = { backStack.add(Trash) },
+                    )
+                }
+                entry<Trash> {
+                    RecentlyDeletedScreen(
+                        viewModel =
+                            viewModel {
+                                RecentlyDeletedViewModel(
+                                    container.repository,
+                                    Component.VJOURNAL,
+                                    beforeDeleteForever = { entries ->
+                                        container.attachments.delete(
+                                            entries.flatMap { it.attachments }
+                                        )
+                                    },
+                                )
+                            },
+                        texts = TrashTexts,
+                        titleOf = { entryTitle(it) },
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<EntryEditor> { key ->
@@ -79,6 +106,7 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
                                     key,
                                     container.defaultCollectionName,
                                     container.applicationScope,
+                                    container.notices,
                                     createSavedStateHandle(),
                                 )
                             },
@@ -89,3 +117,12 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
             },
     )
 }
+
+private val TrashTexts =
+    RecentlyDeletedTexts(
+        explanation = R.string.trash_explanation,
+        empty = R.string.no_deleted_entries,
+        emptyAllTitle = R.string.empty_trash_title,
+        emptyAllMessage = R.plurals.empty_trash_message,
+        restored = R.string.entry_restored,
+    )

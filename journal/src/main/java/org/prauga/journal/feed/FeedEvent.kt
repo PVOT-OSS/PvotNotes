@@ -15,4 +15,8 @@ internal sealed interface FeedEvent {
     data class QuickAdd(val text: String) : FeedEvent
 
     data object Retry : FeedEvent
+
+    data class TrashNoticeShown(val id: Long) : FeedEvent
+
+    data class UndoTrash(val id: Long) : FeedEvent
 }

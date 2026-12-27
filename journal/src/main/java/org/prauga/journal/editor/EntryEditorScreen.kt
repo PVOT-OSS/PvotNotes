@@ -61,9 +61,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
-import com.prauga.pvot.designsystem.components.PvotDialog
-import com.prauga.pvot.designsystem.components.PvotDialogAction
-import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
+import com.prauga.pvot.designsystem.components.PvotMenu
+import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
@@ -99,13 +98,12 @@ internal fun EntryEditorScreen(
     }
     val onEvent = viewModel::onEvent
     val loaded = (state as? UiState.Success)?.data
-    var confirmDelete by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<Attachment?>(null) }
     val scroll = rememberScrollState()
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(title = "", onBack = onClose, compact = true) {
-                if (loaded != null) EditorActions(loaded, onEvent) { confirmDelete = true }
+                if (loaded != null) EditorActions(loaded, onEvent)
             }
         }
     ) { padding ->
@@ -134,29 +132,6 @@ internal fun EntryEditorScreen(
             )
         }
     }
-    PvotDialog(
-        visible = confirmDelete && loaded != null,
-        onDismissRequest = { confirmDelete = false },
-        title = stringResource(R.string.delete_entry_title),
-        message =
-            if (loaded?.attachments.orEmpty().isNotEmpty())
-                stringResource(R.string.delete_entry_message)
-            else null,
-        destructive = true,
-    ) {
-        PvotDialogAction(
-            label = stringResource(R.string.delete),
-            style = PvotDialogActionStyle.Destructive,
-            onClick = {
-                confirmDelete = false
-                onEvent(EntryEditorEvent.Delete)
-            },
-        )
-        PvotDialogAction(
-            label = stringResource(R.string.cancel),
-            onClick = { confirmDelete = false },
-        )
-    }
     viewing?.let { photo ->
         Dialog(
             onDismissRequest = { viewing = null },
@@ -180,11 +155,7 @@ internal fun EntryEditorScreen(
 }
 
 @Composable
-private fun EditorActions(
-    state: EntryEditorState,
-    onEvent: (EntryEditorEvent) -> Unit,
-    onConfirmDelete: () -> Unit,
-) {
+private fun EditorActions(state: EntryEditorState, onEvent: (EntryEditorEvent) -> Unit) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.share)
     PvotTopBarAction(
@@ -205,11 +176,20 @@ private fun EditorActions(
             context.startActivity(Intent.createChooser(send, shareTitle))
         },
     )
-    PvotTopBarAction(
-        icon = painterResource(R.drawable.ic_delete),
-        contentDescription = stringResource(R.string.delete),
-        onClick = { if (state.saved) onConfirmDelete() else onEvent(EntryEditorEvent.Delete) },
-    )
+    if (state.saved || !state.blank) {
+        PvotMenu(
+            entries =
+                listOf(
+                    PvotMenuItem(
+                        label = stringResource(R.string.delete),
+                        onClick = { onEvent(EntryEditorEvent.Delete) },
+                        icon = R.drawable.ic_delete,
+                        destructive = true,
+                    )
+                ),
+            contentDescription = stringResource(R.string.more_options),
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

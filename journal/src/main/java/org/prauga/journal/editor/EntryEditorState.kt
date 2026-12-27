@@ -17,4 +17,7 @@ internal data class EntryEditorState(
     val saved: Boolean,
     val editing: Boolean,
     val focusBody: Boolean,
-)
+) {
+    val blank: Boolean
+        get() = title.isBlank() && body.isBlank() && categories.isEmpty() && attachments.isEmpty()
+}
