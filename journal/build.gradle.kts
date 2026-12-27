@@ -32,6 +32,12 @@ androidComponents {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("compose-stability.conf")
+    )
+}
+
 dependencies {
     baselineProfile(project(":journal-baselineprofile"))
     implementation(libs.androidx.profileinstaller)

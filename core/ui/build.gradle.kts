@@ -8,6 +8,12 @@ plugins {
 
 android { namespace = "org.prauga.notes.core.ui" }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(
+        rootProject.layout.projectDirectory.file("compose-stability.conf")
+    )
+}
+
 dependencies {
     api(libs.pvot.design.system)
     api(libs.pvot.core.ui)
