@@ -109,7 +109,9 @@
     <string name="exact_alarm_title">Let reminders ring on time</string>
     <string name="exact_alarm_message">Without the alarms and reminders permission, Android may deliver reminders a few minutes late.</string>
     <string name="exact_alarm_allow">Allow</string>
-    <string name="notifications_off">Notifications are off, so reminders can\'t show.</string>
+    <string name="notifications_off_title">Notifications are off</string>
+    <string name="notifications_off">Reminders can\'t show until notifications are allowed for this app.</string>
+    <string name="open_settings">Open settings</string>
     <string name="notification_channel">Reminders</string>
     <string name="notification_channel_description">Reminders for your tasks when they\'re due</string>
     <string name="notification_due">Due %1$s</string>

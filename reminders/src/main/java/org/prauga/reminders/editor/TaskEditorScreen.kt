@@ -4,6 +4,8 @@
 package org.prauga.reminders.editor
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -72,6 +74,8 @@ import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
@@ -92,6 +96,7 @@ import org.prauga.reminders.list.dueLabel
 import org.prauga.reminders.list.label
 import org.prauga.reminders.list.rememberDueText
 import org.prauga.reminders.taskTitle
+import timber.log.Timber
 
 private val ALARM_PRESETS = listOf(0, 10, 60, 24 * 60)
 
@@ -106,6 +111,16 @@ internal fun TaskEditorScreen(
     val onEvent = viewModel::onEvent
     val snackbar = remember { SnackbarHostState() }
     EditorEffects(viewModel, snackbar, onClose)
+    val access = rememberAlarmAccess(canNotify, canScheduleExact)
+    val onEdit: (TaskEditorEvent) -> Unit = { event ->
+        onEvent(event)
+        if (
+            event is TaskEditorEvent.AddAlarm ||
+                (event is TaskEditorEvent.SetTime && event.time != null)
+        ) {
+            access.askForNotifications()
+        }
+    }
     val loaded = (state as? UiState.Success)?.data
     val scroll = rememberScrollState()
     PvotScreenScaffold(
@@ -132,9 +147,8 @@ internal fun TaskEditorScreen(
         ) { current ->
             EditorContent(
                 state = current,
-                onEvent = onEvent,
-                canNotify = canNotify,
-                canScheduleExact = canScheduleExact,
+                onEvent = onEdit,
+                access = access,
                 modifier =
                     Modifier.fillMaxSize()
                         .imePadding()
@@ -195,13 +209,43 @@ private fun EditorEffects(
     }
 }
 
+private class AlarmAccess(
+    val notificationsOn: Boolean,
+    val exactOn: Boolean,
+    val askForNotifications: () -> Unit,
+)
+
+@Composable
+private fun rememberAlarmAccess(
+    canNotify: () -> Boolean,
+    canScheduleExact: () -> Boolean,
+): AlarmAccess {
+    var notificationsOn by remember { mutableStateOf(canNotify()) }
+    var exactOn by remember { mutableStateOf(canScheduleExact()) }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val request =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            notificationsOn = canNotify()
+        }
+    LifecycleResumeEffect(Unit) {
+        notificationsOn = canNotify()
+        exactOn = canScheduleExact()
+        onPauseOrDispose {}
+    }
+    return AlarmAccess(notificationsOn, exactOn) {
+        if (!notificationsOn && !asked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            asked = true
+            request.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EditorContent(
     state: TaskEditorState,
     onEvent: (TaskEditorEvent) -> Unit,
-    canNotify: () -> Boolean,
-    canScheduleExact: () -> Boolean,
+    access: AlarmAccess,
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -242,7 +286,7 @@ private fun EditorContent(
             )
         } else {
             AlarmChips(state.alarms, onEvent)
-            if (state.alarms.isNotEmpty()) PermissionPrompts(canNotify, canScheduleExact)
+            if (state.alarms.isNotEmpty()) PermissionPrompts(access)
         }
 
         Label(stringResource(R.string.priority))
@@ -571,56 +615,67 @@ private fun AlarmChips(alarms: List<Int>, onEvent: (TaskEditorEvent) -> Unit) {
 }
 
 @Composable
-private fun PermissionPrompts(canNotify: () -> Boolean, canScheduleExact: () -> Boolean) {
+private fun PermissionPrompts(access: AlarmAccess) {
     val context = LocalContext.current
-    var notificationsOn by remember { mutableStateOf(canNotify()) }
-    var exactOn by remember { mutableStateOf(canScheduleExact()) }
-    val request =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            notificationsOn = canNotify()
-        }
-    LaunchedEffect(Unit) {
-        if (!notificationsOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            request.launch(Manifest.permission.POST_NOTIFICATIONS)
+    if (!access.notificationsOn) {
+        AccessCard(
+            title = stringResource(R.string.notifications_off_title),
+            message = stringResource(R.string.notifications_off),
+            action = stringResource(R.string.open_settings),
+        ) {
+            context.openSettings(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            )
         }
     }
-    LifecycleResumeEffect(Unit) {
-        notificationsOn = canNotify()
-        exactOn = canScheduleExact()
-        onPauseOrDispose {}
+    if (!access.exactOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        AccessCard(
+            title = stringResource(R.string.exact_alarm_title),
+            message = stringResource(R.string.exact_alarm_message),
+            action = stringResource(R.string.exact_alarm_allow),
+        ) {
+            context.openSettings(
+                Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    "package:${context.packageName}".toUri(),
+                )
+            )
+        }
     }
-    if (!notificationsOn) {
-        Text(
-            stringResource(R.string.notifications_off),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
+}
+
+@Composable
+private fun AccessCard(title: String, message: String, action: String, onAction: () -> Unit) {
+    PvotCard(modifier = Modifier.fillMaxWidth().padding(top = PvotSpacing.XS)) {
+        Column(
+            Modifier.padding(PvotSpacing.L),
+            verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PvotButton(
+                text = action,
+                onClick = onAction,
+                style = PvotButtonStyle.Tonal,
+                modifier = Modifier.padding(top = PvotSpacing.S),
+            )
+        }
+    }
+}
+
+// Some OEM builds have no screen for these settings; the app's details page always exists.
+private fun Context.openSettings(intent: Intent) {
+    try {
+        startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Timber.w(e, "No settings screen for %s", intent.action)
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
         )
-    }
-    if (!exactOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        PvotCard(modifier = Modifier.fillMaxWidth().padding(top = PvotSpacing.XS)) {
-            Column(Modifier.padding(PvotSpacing.L)) {
-                Text(
-                    stringResource(R.string.exact_alarm_title),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    stringResource(R.string.exact_alarm_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(
-                    onClick = {
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                "package:${context.packageName}".toUri(),
-                            )
-                        )
-                    }
-                ) {
-                    Text(stringResource(R.string.exact_alarm_allow))
-                }
-            }
-        }
     }
 }
