@@ -35,6 +35,22 @@ internal data class TaskEditor(val id: Long = 0, val title: String = "", val tex
 
 @Serializable internal data object Settings : NavKey
 
+/**
+ * Shows the editor [request] asks for without stacking a second copy of one already open: a
+ * notification or shortcut can repeat a request the back stack already holds.
+ */
+internal fun openEditor(backStack: MutableList<NavKey>, request: TaskEditor) {
+    if (backStack.lastOrNull() == request) return
+    val open =
+        if (request.id == 0L) -1
+        else backStack.indexOfLast { it is TaskEditor && it.id == request.id }
+    if (open < 0) {
+        backStack.add(request)
+    } else {
+        while (backStack.size > open + 1) backStack.removeAt(backStack.lastIndex)
+    }
+}
+
 @Composable
 internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> Unit) {
     val backStack = rememberNavBackStack(TaskList)
@@ -42,7 +58,7 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
 
     LaunchedEffect(request) {
         if (request != null) {
-            backStack.add(request)
+            openEditor(backStack, request)
             onRequestHandled()
         }
     }
