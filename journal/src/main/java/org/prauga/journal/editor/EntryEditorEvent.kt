@@ -21,6 +21,8 @@ internal sealed interface EntryEditorEvent {
 
     data class SetEditing(val editing: Boolean) : EntryEditorEvent
 
+    data class SetJournal(val id: Long) : EntryEditorEvent
+
     data class AddCategory(val category: String) : EntryEditorEvent
 
     data class RemoveCategory(val category: String) : EntryEditorEvent

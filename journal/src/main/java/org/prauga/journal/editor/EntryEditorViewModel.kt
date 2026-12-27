@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.prauga.journal.AttachmentStore
 import org.prauga.journal.EntryEditor
+import org.prauga.journal.Journals
 import org.prauga.journal.feed.moment
 import org.prauga.journal.notice.EntryNotices
 import org.prauga.notes.core.data.EntryRepository
@@ -47,7 +48,7 @@ internal class EntryEditorViewModel(
     private val repository: EntryRepository,
     private val store: AttachmentStore,
     private val key: EntryEditor,
-    private val defaultCollectionName: String,
+    private val journals: Journals,
     private val applicationScope: CoroutineScope,
     private val notices: EntryNotices,
     private val savedStateHandle: SavedStateHandle,
@@ -55,9 +56,9 @@ internal class EntryEditorViewModel(
     private val form = MutableStateFlow<EntryEditorState?>(null)
     private val loadFailure = MutableStateFlow<Throwable?>(null)
     val state: StateFlow<UiState<EntryEditorState>> =
-        combine(form, loadFailure) { current, failure ->
+        combine(form, loadFailure, repository.observeCollections()) { current, failure, journals ->
                 when {
-                    current != null -> UiState.Success(current)
+                    current != null -> UiState.Success(current.copy(journals = journals))
                     failure != null -> UiState.Error(failure.message.orEmpty(), failure)
                     else -> UiState.Loading
                 }
@@ -102,6 +103,7 @@ internal class EntryEditorViewModel(
                     body = loaded.description,
                     categories = loaded.categories,
                     attachments = loaded.attachments,
+                    journalId = loaded.collectionId,
                     lastModified = loaded.lastModified.takeIf { loaded.id != 0L },
                     saved = loaded.id != 0L,
                     editing = loaded.id == 0L,
@@ -123,7 +125,7 @@ internal class EntryEditorViewModel(
         if (key.image != null && shared == null)
             effectChannel.send(EntryEditorEffect.PhotosNotAdded(1))
         return repository
-            .newEntry(Component.VJOURNAL, repository.defaultCollection(defaultCollectionName).id)
+            .newEntry(Component.VJOURNAL, journals.target(key.journalId))
             .copy(
                 summary = key.title,
                 description = key.text,
@@ -144,6 +146,7 @@ internal class EntryEditorViewModel(
                 edit { it.copy(moment = it.moment.toLocalDate().atTime(event.time)) }
             is EntryEditorEvent.SetEditing ->
                 form.update { it?.copy(editing = event.editing, focusBody = event.editing) }
+            is EntryEditorEvent.SetJournal -> setJournal(event.id)
             is EntryEditorEvent.AddCategory -> addCategory(event.category)
             is EntryEditorEvent.RemoveCategory ->
                 edit { it.copy(categories = it.categories - event.category) }
@@ -153,6 +156,12 @@ internal class EntryEditorViewModel(
             EntryEditorEvent.Delete -> delete()
             EntryEditorEvent.Retry -> if (form.value == null) load()
         }
+    }
+
+    private fun setJournal(id: Long) {
+        if (form.value?.journalId == id) return
+        edit { it.copy(journalId = id) }
+        viewModelScope.launch { journals.remember(id) }
     }
 
     private fun addCategory(category: String) {
@@ -244,6 +253,7 @@ internal class EntryEditorViewModel(
         if (updated.id == 0L && updated.isBlank()) return 0L
         if (updated.id != 0L && updated == base) return updated.id
         val id = repository.save(updated, newRevision = !revised)
+        if (updated.id == 0L) journals.remember(updated.collectionId)
         revised = true
         return id
     }
@@ -254,6 +264,7 @@ internal class EntryEditorViewModel(
             description = state.body,
             categories = state.categories,
             attachments = state.attachments,
+            collectionId = state.journalId,
             start = EntryTime.DateTime(state.moment, ZoneId.systemDefault()),
         )
 

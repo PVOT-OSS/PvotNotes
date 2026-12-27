@@ -7,6 +7,8 @@
     <string name="app_name">Journal</string>
     <string name="default_collection">Journal</string>
     <string name="new_entry">New entry</string>
+    <string name="all_entries">All entries</string>
+    <string name="choose_journal">Choose journal</string>
     <string name="quick_entry">What\'s on your mind?</string>
     <string name="add_entry">Add entry</string>
     <string name="no_entries">Nothing written yet</string>

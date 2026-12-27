@@ -80,6 +80,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 import org.prauga.journal.AttachmentImage
 import org.prauga.journal.R
+import org.prauga.journal.journals.JournalPicker
 import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
@@ -226,7 +227,7 @@ private fun EditorContent(
             if (uris.isNotEmpty()) onEvent(EntryEditorEvent.AddPhotos(uris))
         }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
-        if (state.editing) MomentChips(state.moment, onEvent) else MomentLine(state.moment)
+        if (state.editing) MomentChips(state, onEvent) else MomentLine(state.moment)
         if (state.editing) {
             val bodyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { if (state.focusBody) bodyFocus.requestFocus() }
@@ -363,7 +364,8 @@ private fun MomentLine(moment: LocalDateTime) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MomentChips(moment: LocalDateTime, onEvent: (EntryEditorEvent) -> Unit) {
+private fun MomentChips(state: EntryEditorState, onEvent: (EntryEditorEvent) -> Unit) {
+    val moment = state.moment
     val locale = LocalConfiguration.current.locales[0]
     var pickDate by rememberSaveable { mutableStateOf(false) }
     var pickTime by rememberSaveable { mutableStateOf(false) }
@@ -394,6 +396,13 @@ private fun MomentChips(moment: LocalDateTime, onEvent: (EntryEditorEvent) -> Un
                 Icon(painterResource(R.drawable.ic_schedule), null, Modifier.size(AppDimens.IconM))
             },
         )
+        if (state.journals.size > 1) {
+            JournalPicker(
+                journals = state.journals,
+                selected = state.journalId,
+                onSelect = { onEvent(EntryEditorEvent.SetJournal(it)) },
+            )
+        }
     }
     PvotDatePickerDialog(
         visible = pickDate,

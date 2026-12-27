@@ -146,7 +146,7 @@ internal fun FeedScreen(
     val compact = rememberPvotTopBarCompact(listState)
     PvotScreenScaffold(
         topBar = {
-            PvotTopBar(title = stringResource(R.string.app_name), compact = compact) {
+            PvotTopBar(title = feedTitle(loaded), compact = compact) {
                 PvotTopBarMenu(
                     entries =
                         listOf(
@@ -274,6 +274,14 @@ private fun FeedContent(
         }
     }
 }
+
+@Composable
+private fun feedTitle(state: FeedState?): String =
+    when {
+        state == null -> ""
+        state.journal != null -> state.journal.name
+        else -> stringResource(R.string.all_entries)
+    }
 
 private val Grouping.label: Int
     get() =

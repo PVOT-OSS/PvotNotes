@@ -21,4 +21,5 @@ internal class AppContainer(context: Context) {
     val attachments = AttachmentStore(context.filesDir, context.contentResolver)
     val preferences =
         JournalPreferences(context.getSharedPreferences("journal", Context.MODE_PRIVATE))
+    val journals: Journals by lazy { Journals(repository, preferences, defaultCollectionName) }
 }

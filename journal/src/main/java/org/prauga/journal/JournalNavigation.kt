@@ -25,9 +25,13 @@ import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
 import org.prauga.notes.core.ui.trash.RecentlyDeletedTexts
 import org.prauga.notes.core.ui.trash.RecentlyDeletedViewModel
 
-@Serializable internal data object Feed : NavKey
+/** A journal's entries, or every journal's when [journalId] is null. */
+@Serializable internal data class Feed(val journalId: Long? = null) : NavKey
 
-/** [date] (ISO) is the day a new entry is for; [image] a shared image's content URI. */
+/**
+ * [date] (ISO) is the day a new entry is for; [image] a shared image's content URI; [journalId] the
+ * journal a new entry goes to, when it still exists.
+ */
 @Serializable
 internal data class EntryEditor(
     val id: Long = 0,
@@ -35,6 +39,7 @@ internal data class EntryEditor(
     val text: String = "",
     val date: String? = null,
     val image: String? = null,
+    val journalId: Long? = null,
 ) : NavKey
 
 @Serializable internal data object Trash : NavKey
@@ -43,7 +48,7 @@ internal data class EntryEditor(
 
 @Composable
 internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Unit) {
-    val backStack = rememberNavBackStack(Feed)
+    val backStack = rememberNavBackStack(Feed())
     val container = LocalContext.current.appContainer
 
     LaunchedEffect(request) {
@@ -63,21 +68,26 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
             ),
         entryProvider =
             entryProvider {
-                entry<Feed> {
+                entry<Feed> { key ->
                     FeedScreen(
                         viewModel =
                             viewModel {
                                 FeedViewModel(
                                     container.repository,
                                     container.preferences,
-                                    container.defaultCollectionName,
+                                    container.journals,
+                                    key.journalId,
                                     container.notices,
                                     createSavedStateHandle(),
                                 )
                             },
                         fileOf = container.attachments::file,
                         onOpenEntry = { backStack.add(EntryEditor(id = it)) },
-                        onNewEntry = { day -> backStack.add(EntryEditor(date = day?.toString())) },
+                        onNewEntry = { day ->
+                            backStack.add(
+                                EntryEditor(date = day?.toString(), journalId = key.journalId)
+                            )
+                        },
                         onOpenTrash = { backStack.add(Trash) },
                         onOpenSettings = { backStack.add(Settings) },
                     )
@@ -110,7 +120,7 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
                                     container.repository,
                                     container.attachments,
                                     key,
-                                    container.defaultCollectionName,
+                                    container.journals,
                                     container.applicationScope,
                                     container.notices,
                                     createSavedStateHandle(),

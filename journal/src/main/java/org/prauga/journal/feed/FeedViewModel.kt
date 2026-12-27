@@ -28,7 +28,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.prauga.journal.JournalPreferences
+import org.prauga.journal.Journals
 import org.prauga.journal.notice.EntryNotices
+import org.prauga.notes.core.data.EntryFilter
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.model.EntryTime
@@ -38,7 +40,8 @@ import timber.log.Timber
 internal class FeedViewModel(
     private val repository: EntryRepository,
     private val preferences: JournalPreferences,
-    private val defaultCollectionName: String,
+    private val journals: Journals,
+    private val journalId: Long?,
     private val notices: EntryNotices,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -105,16 +108,24 @@ internal class FeedViewModel(
     }
 
     private fun feed() =
-        combine(repository.observeEntries(Component.VJOURNAL), controls.filterNotNull()) {
-            entries,
-            controls ->
+        combine(
+            repository.observeEntries(Component.VJOURNAL, EntryFilter(collectionId = journalId)),
+            repository.observeCollectionCounts(Component.VJOURNAL),
+            controls.filterNotNull(),
+        ) { entries, journals, controls ->
             val zone = ZoneId.systemDefault()
             val days = entries.map { it.moment(zone).toLocalDate() }.toSet()
             val shown =
                 controls.selectedDay?.let { day ->
                     entries.filter { it.moment(zone).toLocalDate() == day }
                 } ?: entries
-            FeedState(controls = controls, entries = shown, daysWithEntries = days)
+            FeedState(
+                controls = controls,
+                entries = shown,
+                daysWithEntries = days,
+                journal = journals.firstOrNull { it.id == journalId },
+                journalCount = journals.size,
+            )
         }
 
     // A quick entry is for now, or for noon on the selected day when looking at another day.
@@ -131,13 +142,14 @@ internal class FeedViewModel(
                     zone,
                 )
             try {
-                val collection = repository.defaultCollection(defaultCollectionName)
+                val journal = journals.target(journalId)
                 val id =
                     repository.save(
                         repository
-                            .newEntry(Component.VJOURNAL, collection.id)
+                            .newEntry(Component.VJOURNAL, journal)
                             .copy(description = body, start = start)
                     )
+                journals.remember(journal)
                 addedEntries.send(QuickEntry(id, day))
             } catch (e: SQLiteException) {
                 Timber.e(e, "Couldn't save a quick entry")

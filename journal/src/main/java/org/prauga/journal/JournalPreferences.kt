@@ -19,7 +19,17 @@ internal class JournalPreferences(private val prefs: SharedPreferences) {
     suspend fun setGrouping(grouping: Grouping) =
         withContext(Dispatchers.IO) { prefs.edit { putString(KEY_GROUPING, grouping.name) } }
 
+    suspend fun lastJournal(): Long? =
+        withContext(Dispatchers.IO) {
+            prefs.getLong(KEY_LAST_JOURNAL, NO_JOURNAL).takeIf { it != NO_JOURNAL }
+        }
+
+    suspend fun setLastJournal(id: Long) =
+        withContext(Dispatchers.IO) { prefs.edit { putLong(KEY_LAST_JOURNAL, id) } }
+
     private companion object {
         const val KEY_GROUPING = "grouping"
+        const val KEY_LAST_JOURNAL = "last_journal"
+        const val NO_JOURNAL = 0L
     }
 }
