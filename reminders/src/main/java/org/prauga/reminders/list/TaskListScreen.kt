@@ -6,11 +6,14 @@ package org.prauga.reminders.list
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,9 +42,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
@@ -217,11 +224,25 @@ private fun TaskListContent(
 
 @Composable
 private fun SectionHeader(title: String, expanded: Boolean?, onToggle: () -> Unit) {
-    val modifier = if (expanded != null) Modifier.clickable(onClick = onToggle) else Modifier
+    val modifier =
+        if (expanded != null) {
+            val state = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
+            Modifier.heightIn(min = AppDimens.TouchTarget)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel =
+                        stringResource(if (expanded) R.string.collapse else R.string.expand),
+                    onClick = onToggle,
+                )
+                .semantics { stateDescription = state }
+        } else {
+            Modifier
+        }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
+                .semantics(mergeDescendants = true) { heading() }
                 .padding(top = PvotSpacing.M, bottom = PvotSpacing.XS, start = PvotSpacing.XS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -306,50 +327,60 @@ private fun TaskRowCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MetaRow(row: TaskRow, overdue: Boolean, now: Instant) {
     val task = row.task
     val zone = ZoneId.systemDefault()
-    val parts = buildList {
+    val due =
         task.due?.let {
-            add(
-                dueLabel(
-                    it,
-                    now.atZone(zone).toLocalDate(),
-                    zone,
-                    rememberDueText(),
-                    LocalConfiguration.current.locales[0],
-                )
+            dueLabel(
+                it,
+                now.atZone(zone).toLocalDate(),
+                zone,
+                rememberDueText(),
+                LocalConfiguration.current.locales[0],
             )
         }
-        if (row.subtasksTotal > 0)
-            add(stringResource(R.string.subtask_progress, row.subtasksDone, row.subtasksTotal))
+    if (due == null && row.subtasksTotal == 0 && task.rrule == null && task.alarms.isEmpty()) {
+        return
     }
-    if (parts.isEmpty() && task.rrule == null && task.alarms.isEmpty()) return
     val tint =
         if (overdue && task.completed == null) MaterialTheme.colorScheme.error
         else MaterialTheme.colorScheme.onSurfaceVariant
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val style = MaterialTheme.typography.labelMedium
+    FlowRow(
+        verticalArrangement = Arrangement.Center,
         horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        if (parts.isNotEmpty())
+        due?.let { Text(it, style = style, color = tint) }
+        if (row.subtasksTotal > 0) {
+            val progress =
+                pluralStringResource(
+                    R.plurals.subtask_progress_description,
+                    row.subtasksTotal,
+                    row.subtasksDone,
+                    row.subtasksTotal,
+                )
             Text(
-                parts.joinToString(" · "),
-                style = MaterialTheme.typography.labelMedium,
+                stringResource(R.string.subtask_progress, row.subtasksDone, row.subtasksTotal),
+                style = style,
                 color = tint,
+                modifier = Modifier.semantics { contentDescription = progress },
             )
+        }
         if (task.alarms.isNotEmpty())
             Icon(
                 painterResource(R.drawable.ic_alarm),
-                null,
+                stringResource(R.string.has_reminders),
                 Modifier.size(AppDimens.IconXs),
                 tint = tint,
             )
         if (task.rrule != null)
             Icon(
                 painterResource(R.drawable.ic_repeat),
-                null,
+                stringResource(R.string.repeats),
                 Modifier.size(AppDimens.IconXs),
                 tint = tint,
             )

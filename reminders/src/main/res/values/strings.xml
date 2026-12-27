@@ -23,6 +23,16 @@
     <string name="mark_done">Mark %1$s done</string>
     <string name="mark_not_done">Mark %1$s not done</string>
     <string name="subtask_progress">%1$d/%2$d</string>
+    <plurals name="subtask_progress_description">
+        <item quantity="one">%1$d of %2$d subtask done</item>
+        <item quantity="other">%1$d of %2$d subtasks done</item>
+    </plurals>
+    <string name="has_reminders">Has reminders</string>
+    <string name="repeats">Repeats</string>
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
     <string name="marked_done">Marked done</string>
     <string name="task_moved_to_trash">Reminder moved to Recently deleted</string>
     <string name="task_restored">Reminder restored</string>
