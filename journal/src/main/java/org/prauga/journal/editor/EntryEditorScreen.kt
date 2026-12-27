@@ -81,7 +81,6 @@ import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
 import org.prauga.notes.core.ui.markdown.MarkdownText
-import org.prauga.notes.core.ui.rememberTopBarCompact
 
 @Composable
 internal fun EntryEditorScreen(
@@ -122,10 +121,9 @@ private fun EntryEditorScaffold(
     var viewing by remember { mutableStateOf<Attachment?>(null) }
     val shareTitle = stringResource(R.string.share)
     val scroll = rememberScrollState()
-    val compact = rememberTopBarCompact(scroll)
     PvotScreenScaffold(
         topBar = {
-            PvotTopBar(title = "", onBack = onClose, compact = compact) {
+            PvotTopBar(title = "", onBack = onClose, compact = true) {
                 PvotTopBarAction(
                     icon =
                         painterResource(
