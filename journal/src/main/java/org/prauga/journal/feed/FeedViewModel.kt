@@ -47,9 +47,6 @@ internal class FeedViewModel(
 ) : ViewModel() {
     val trashed: StateFlow<Long?> = notices.trashed
 
-    private val addedEntries = Channel<QuickEntry>(Channel.BUFFERED)
-    val added: Flow<QuickEntry> = addedEntries.receiveAsFlow()
-
     private val closedChannel = Channel<Unit>(Channel.CONFLATED)
     val closed: Flow<Unit> = closedChannel.receiveAsFlow()
 
@@ -172,14 +169,12 @@ internal class FeedViewModel(
                 )
             try {
                 val journal = journals.target(journalId)
-                val id =
-                    repository.save(
-                        repository
-                            .newEntry(Component.VJOURNAL, journal)
-                            .copy(description = body, start = start)
-                    )
+                repository.save(
+                    repository
+                        .newEntry(Component.VJOURNAL, journal)
+                        .copy(description = body, start = start)
+                )
                 journals.remember(journal)
-                addedEntries.send(QuickEntry(id, day))
             } catch (e: SQLiteException) {
                 Timber.e(e, "Couldn't save a quick entry")
             }

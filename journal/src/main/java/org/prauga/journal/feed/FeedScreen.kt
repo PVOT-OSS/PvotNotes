@@ -45,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -119,26 +118,6 @@ internal fun FeedScreen(
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) onEvent(FeedEvent.UndoTrash(id))
-        }
-    }
-    val resources = LocalResources.current
-    val locale = LocalConfiguration.current.locales[0]
-    LaunchedEffect(viewModel) {
-        viewModel.added.collect { added ->
-            val message =
-                added.day?.let {
-                    resources.getString(
-                        R.string.entry_added_on,
-                        bestFormatter("EEEEdMMMM", locale).format(it),
-                    )
-                } ?: resources.getString(R.string.entry_added)
-            val result =
-                snackbar.showSnackbar(
-                    message,
-                    actionLabel = resources.getString(R.string.open),
-                    duration = SnackbarDuration.Short,
-                )
-            if (result == SnackbarResult.ActionPerformed) onOpenEntry(added.id)
         }
     }
     LaunchedEffect(viewModel) { viewModel.closed.collect { onBack() } }

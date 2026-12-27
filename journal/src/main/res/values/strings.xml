@@ -64,9 +64,6 @@
     <string name="week_of">Week of %1$s</string>
     <string name="tag">#%1$s</string>
     <string name="date_and_time">%1$s, %2$s</string>
-    <string name="entry_added">Entry added</string>
-    <string name="entry_added_on">Entry added to %1$s</string>
-    <string name="open">Open</string>
     <string name="title">Title</string>
     <string name="body">Write about your day</string>
     <string name="add_photos">Add photos</string>
