@@ -158,7 +158,7 @@ internal fun TaskEditorScreen(
                             top = padding.calculateTopPadding(),
                             bottom = padding.calculateBottomPadding(),
                         )
-                        .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
+                        .padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
             )
         }
     }

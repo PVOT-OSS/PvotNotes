@@ -16,7 +16,6 @@ object AppDimens {
     val IconS: Dp = 16.dp
     val IconM: Dp = 18.dp
     val IconL: Dp = 20.dp
-    val ScreenGutter: Dp = 20.dp
     val ListMarker: Dp = 24.dp
     val BlockGap: Dp = 24.dp
     val CardCorner: Dp = 12.dp
