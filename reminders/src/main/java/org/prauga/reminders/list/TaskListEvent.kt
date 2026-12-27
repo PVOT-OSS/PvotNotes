@@ -20,4 +20,6 @@ internal sealed interface TaskListEvent {
     data object ToggleCompleted : TaskListEvent
 
     data object Retry : TaskListEvent
+
+    data object DiscardedUntitledShown : TaskListEvent
 }

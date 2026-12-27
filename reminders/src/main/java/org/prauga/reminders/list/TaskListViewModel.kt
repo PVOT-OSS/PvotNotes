@@ -40,6 +40,7 @@ internal class TaskListViewModel(
     private val notices: TaskNotices,
 ) : ViewModel() {
     val trashed: StateFlow<Long?> = notices.trashed
+    val discardedUntitled: StateFlow<Boolean> = notices.discardedUntitled
 
     private val doneTasks = Channel<Entry>(Channel.BUFFERED)
     val markedDone: Flow<Entry> = doneTasks.receiveAsFlow()
@@ -71,6 +72,7 @@ internal class TaskListViewModel(
                 write("restore ticked task") { repository.save(event.previous) }
             is TaskListEvent.UndoTrash -> write("restore deleted task") { trash.restore(event.id) }
             is TaskListEvent.TrashNoticeShown -> notices.handled(event.id)
+            TaskListEvent.DiscardedUntitledShown -> notices.discardedUntitledShown()
             is TaskListEvent.QuickAdd -> quickAdd(event.text)
             TaskListEvent.ToggleCompleted -> showCompleted.update { !it }
             TaskListEvent.Retry -> attempt.update { it + 1 }

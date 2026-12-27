@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** A task the editor moved to Recently deleted on its way out, for the list to offer Undo. */
+/**
+ * What the editor did on its way out, for the list to tell: a task it moved to Recently deleted, to
+ * offer Undo, or a new task it couldn't keep because it had no title.
+ */
 internal class TaskNotices {
     private val last = MutableStateFlow<Long?>(null)
     val trashed: StateFlow<Long?> = last.asStateFlow()
@@ -18,5 +21,16 @@ internal class TaskNotices {
 
     fun handled(id: Long) {
         last.compareAndSet(id, null)
+    }
+
+    private val untitled = MutableStateFlow(false)
+    val discardedUntitled: StateFlow<Boolean> = untitled.asStateFlow()
+
+    fun postDiscardedUntitled() {
+        untitled.value = true
+    }
+
+    fun discardedUntitledShown() {
+        untitled.value = false
     }
 }

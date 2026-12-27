@@ -137,6 +137,7 @@ internal fun TaskListScreen(
 private fun TaskListMessages(viewModel: TaskListViewModel, snackbar: SnackbarHostState) {
     val trashedMessage = stringResource(R.string.task_moved_to_trash)
     val doneMessage = stringResource(R.string.marked_done)
+    val untitledMessage = stringResource(R.string.untitled_not_saved)
     val undo = stringResource(R.string.undo)
     LaunchedEffect(viewModel) {
         viewModel.trashed.filterNotNull().collect { id ->
@@ -150,6 +151,13 @@ private fun TaskListMessages(viewModel: TaskListViewModel, snackbar: SnackbarHos
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.onEvent(TaskListEvent.UndoTrash(id))
             }
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.discardedUntitled.collect { discarded ->
+            if (!discarded) return@collect
+            viewModel.onEvent(TaskListEvent.DiscardedUntitledShown)
+            snackbar.showSnackbar(untitledMessage)
         }
     }
     LaunchedEffect(viewModel) {

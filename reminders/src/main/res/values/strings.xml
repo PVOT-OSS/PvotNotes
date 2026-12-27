@@ -8,6 +8,9 @@
     <string name="default_collection">Reminders</string>
     <string name="new_reminder">New reminder</string>
     <string name="untitled_reminder">Untitled reminder</string>
+    <string name="title_needed">Add a title to save this reminder</string>
+    <string name="subtasks_need_title">Add a title to add subtasks</string>
+    <string name="untitled_not_saved">Reminder not saved: it had no title</string>
     <string name="quick_reminder">Quick reminder</string>
     <string name="add_reminder_item">Add reminder</string>
     <string name="no_reminders">Nothing to do</string>

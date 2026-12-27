@@ -179,7 +179,7 @@ internal class TaskEditorViewModel(
 
     private fun addSubtask(title: String) {
         val text = title.trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() || form.value?.title.isNullOrBlank()) return
         viewModelScope.launch {
             save(force = true)
             val parent = entry ?: return@launch
@@ -210,7 +210,14 @@ internal class TaskEditorViewModel(
     }
 
     override fun onCleared() {
-        if (!deleted) applicationScope.launch { save() }
+        if (deleted) return
+        val state = form.value
+        val unsaved = (entry?.id ?: 0L) == 0L
+        if (unsaved && state != null && state.title.isBlank() && state.notes.isBlank()) {
+            if (state.due != null) notices.postDiscardedUntitled()
+            return
+        }
+        applicationScope.launch { save(leaving = true) }
     }
 
     private fun edit(transform: (TaskEditorState) -> TaskEditorState) {
@@ -219,14 +226,30 @@ internal class TaskEditorViewModel(
         edits.trySend(Unit)
     }
 
-    private suspend fun save(force: Boolean = false) =
+    // A task is only saved with a title. Leaving without one, the notes' first line stands in, and
+    // a stored task whose title is cleared keeps the title it had.
+    private suspend fun save(force: Boolean = false, leaving: Boolean = false) =
         saveLock.withLock {
             val base = entry ?: return@withLock
             if (deleted) return@withLock
             val state = form.value ?: return@withLock
+            val title =
+                state.title
+                    .trim()
+                    .ifEmpty {
+                        if (leaving)
+                            state.notes
+                                .lineSequence()
+                                .map { it.trim() }
+                                .firstOrNull { it.isNotEmpty() }
+                                .orEmpty()
+                        else ""
+                    }
+                    .ifEmpty { base.summary }
+            if (title.isBlank() && base.id == 0L) return@withLock
             val updated =
                 base.copy(
-                    summary = state.title.trim(),
+                    summary = title,
                     description = state.notes,
                     due = state.due,
                     rrule = state.rrule.takeIf { state.due != null },

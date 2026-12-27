@@ -54,7 +54,10 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.core.net.toUri
@@ -255,6 +258,16 @@ private fun EditorContent(
             imeAction = ImeAction.Next,
             modifier = Modifier.fillMaxWidth().focusRequester(titleFocus),
         )
+        if (
+            state.title.isBlank() && (state.saved || state.notes.isNotBlank() || state.due != null)
+        ) {
+            Text(
+                stringResource(R.string.title_needed),
+                style = typography.bodyMedium,
+                color = colors.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         PlainTextField(
             value = state.notes,
             onValueChange = { onEvent(TaskEditorEvent.SetNotes(it)) },
@@ -327,19 +340,27 @@ private fun EditorContent(
             }
         }
         var newSubtask by rememberSaveable { mutableStateOf("") }
-        PlainTextField(
-            value = newSubtask,
-            onValueChange = { newSubtask = it },
-            placeholder = stringResource(R.string.add_subtask),
-            style = typography.bodyLarge.copy(color = colors.primary),
-            singleLine = true,
-            imeAction = ImeAction.Done,
-            onImeAction = {
-                onEvent(TaskEditorEvent.AddSubtask(newSubtask))
-                newSubtask = ""
-            },
-            modifier = Modifier.fillMaxWidth().padding(vertical = PvotSpacing.S),
-        )
+        if (state.title.isBlank()) {
+            Text(
+                stringResource(R.string.subtasks_need_title),
+                style = typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = PvotSpacing.S),
+            )
+        } else
+            PlainTextField(
+                value = newSubtask,
+                onValueChange = { newSubtask = it },
+                placeholder = stringResource(R.string.add_subtask),
+                style = typography.bodyLarge.copy(color = colors.primary),
+                singleLine = true,
+                imeAction = ImeAction.Done,
+                onImeAction = {
+                    onEvent(TaskEditorEvent.AddSubtask(newSubtask))
+                    newSubtask = ""
+                },
+                modifier = Modifier.fillMaxWidth().padding(vertical = PvotSpacing.S),
+            )
 
         state.lastModified?.let {
             val now = System.currentTimeMillis()
