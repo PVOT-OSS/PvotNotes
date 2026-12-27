@@ -40,4 +40,10 @@ class SnoozeTest {
         assertEquals(SnoozeAction.DROP, snoozeAction(open.copy(completed = now), now, now))
         assertEquals(SnoozeAction.DROP, snoozeAction(null, now.plusSeconds(300), now))
     }
+
+    @Test
+    fun `a snooze for a task in Recently deleted is dropped`() {
+        val trashed = open.copy(deletedAt = now.minusSeconds(60))
+        assertEquals(SnoozeAction.DROP, snoozeAction(trashed, now.minusSeconds(60), now))
+    }
 }

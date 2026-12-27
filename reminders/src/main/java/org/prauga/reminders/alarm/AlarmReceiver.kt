@@ -16,7 +16,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (snoozed >= 0) {
                 container.repository
                     .getEntry(snoozed)
-                    ?.takeIf { it.completed == null }
+                    ?.takeIf { it.completed == null && it.deletedAt == null }
                     ?.let(container.notifier::notify)
                 container.scheduler.clearSnooze(snoozed)
             } else {

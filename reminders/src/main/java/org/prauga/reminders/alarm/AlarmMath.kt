@@ -33,7 +33,7 @@ internal fun nextAfter(triggers: List<Trigger>, after: Instant): Trigger? =
 
 internal fun snoozeAction(task: Entry?, at: Instant, now: Instant): SnoozeAction =
     when {
-        task == null || task.completed != null -> SnoozeAction.DROP
+        task == null || task.completed != null || task.deletedAt != null -> SnoozeAction.DROP
         at <= now -> SnoozeAction.NOTIFY
         else -> SnoozeAction.REARM
     }
