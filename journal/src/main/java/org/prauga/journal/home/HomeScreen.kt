@@ -151,10 +151,7 @@ private fun HomeContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PvotSectionHeader(
                         title = stringResource(R.string.journals),
-                        modifier =
-                            Modifier.weight(1f).padding(start = PvotSpacing.XS).semantics {
-                                heading()
-                            },
+                        modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     PvotIconButton(
                         icon = painterResource(R.drawable.ic_add),

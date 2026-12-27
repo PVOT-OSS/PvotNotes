@@ -274,7 +274,7 @@ private fun FeedContent(
                     periodTitle(period, LocalDate.now(zone), locale),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = PvotSpacing.S, start = PvotSpacing.XS),
+                    modifier = Modifier.padding(top = PvotSpacing.S),
                 )
             }
             items(entries, key = { it.id }) { entry ->

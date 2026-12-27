@@ -380,10 +380,7 @@ private fun LazyStaggeredGridScope.sectionHeader(@StringRes title: Int) {
     item(key = title, span = StaggeredGridItemSpan.FullLine) {
         PvotSectionHeader(
             title = stringResource(title),
-            modifier =
-                Modifier.padding(horizontal = PvotSpacing.S)
-                    .padding(top = PvotSpacing.S)
-                    .semantics { heading() },
+            modifier = Modifier.padding(top = PvotSpacing.S).semantics { heading() },
         )
     }
 }

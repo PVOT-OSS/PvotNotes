@@ -264,7 +264,7 @@ private fun SectionHeader(title: String, expanded: Boolean?, onToggle: () -> Uni
             modifier
                 .fillMaxWidth()
                 .semantics(mergeDescendants = true) { heading() }
-                .padding(top = PvotSpacing.M, bottom = PvotSpacing.XS, start = PvotSpacing.XS),
+                .padding(top = PvotSpacing.M, bottom = PvotSpacing.XS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
