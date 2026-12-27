@@ -26,10 +26,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +52,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -57,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -297,12 +301,7 @@ private fun EditorContent(
         }
 
         Label(stringResource(R.string.priority))
-        PvotSegmentedControl(
-            options = Priority.entries.map { stringResource(it.label) },
-            selectedIndex = state.priority.ordinal,
-            onSelect = { onEvent(TaskEditorEvent.SetPriority(Priority.entries[it])) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        PriorityChoice(state.priority) { onEvent(TaskEditorEvent.SetPriority(it)) }
 
         Label(stringResource(R.string.subtasks))
         state.subtasks.forEach { subtask ->
@@ -675,3 +674,33 @@ private fun Context.openSettings(intent: Intent) {
         )
     }
 }
+
+// Four segments squeeze their labels at large text sizes, so there they wrap as chips instead.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PriorityChoice(selected: Priority, onSelect: (Priority) -> Unit) {
+    if (LocalDensity.current.fontScale < LARGE_FONT_SCALE) {
+        PvotSegmentedControl(
+            options = Priority.entries.map { stringResource(it.label) },
+            selectedIndex = selected.ordinal,
+            onSelect = { onSelect(Priority.entries[it]) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        return
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+        modifier = Modifier.selectableGroup(),
+    ) {
+        Priority.entries.forEach { priority ->
+            FilterChip(
+                selected = priority == selected,
+                onClick = { onSelect(priority) },
+                label = { Text(stringResource(priority.label)) },
+                modifier = Modifier.semantics { role = Role.RadioButton },
+            )
+        }
+    }
+}
+
+private const val LARGE_FONT_SCALE = 1.3f
