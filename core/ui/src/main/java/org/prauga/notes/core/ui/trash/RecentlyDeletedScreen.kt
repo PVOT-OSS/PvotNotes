@@ -35,7 +35,6 @@ import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
-import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
 import org.prauga.notes.core.model.Entry
@@ -64,7 +63,7 @@ fun RecentlyDeletedScreen(
             PvotTopBar(
                 title = stringResource(R.string.ui_recently_deleted),
                 onBack = onBack,
-                compact = rememberPvotTopBarCompact(listState),
+                compact = true,
             ) {
                 if (notes.isNotEmpty()) {
                     PvotTopBarAction(

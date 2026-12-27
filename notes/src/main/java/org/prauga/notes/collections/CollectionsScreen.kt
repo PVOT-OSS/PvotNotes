@@ -35,7 +35,6 @@ import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
-import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import org.prauga.notes.R
 import org.prauga.notes.core.data.CollectionCount
@@ -55,7 +54,7 @@ internal fun CollectionsScreen(viewModel: CollectionsViewModel, onBack: () -> Un
             PvotTopBar(
                 title = stringResource(R.string.collections),
                 onBack = onBack,
-                compact = rememberPvotTopBarCompact(listState),
+                compact = true,
             )
         },
         floatingAction = {

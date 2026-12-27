@@ -27,7 +27,6 @@ import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
-import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlinx.coroutines.flow.filterNotNull
 import org.prauga.notes.R
@@ -68,11 +67,7 @@ internal fun ArchiveScreen(
     val listState = rememberLazyListState()
     PvotScreenScaffold(
         topBar = {
-            PvotTopBar(
-                title = stringResource(R.string.archive),
-                onBack = onBack,
-                compact = rememberPvotTopBarCompact(listState),
-            )
+            PvotTopBar(title = stringResource(R.string.archive), onBack = onBack, compact = true)
         },
         snackbarHost = { PvotSnackbarHost(snackbar) },
     ) { padding ->

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -29,7 +28,6 @@ import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotPreferenceRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
-import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlinx.coroutines.flow.Flow
 import org.prauga.notes.R
@@ -47,19 +45,13 @@ internal fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
             viewModel.onEvent(SettingsEvent.Import(it))
         }
-    val listState = rememberLazyListState()
     PvotScreenScaffold(
         topBar = {
-            PvotTopBar(
-                title = stringResource(R.string.settings),
-                onBack = onBack,
-                compact = rememberPvotTopBarCompact(listState),
-            )
+            PvotTopBar(title = stringResource(R.string.settings), onBack = onBack, compact = true)
         },
         snackbarHost = { PvotSnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
-            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
