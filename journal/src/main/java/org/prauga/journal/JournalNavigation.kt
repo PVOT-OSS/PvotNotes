@@ -72,6 +72,7 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
                                     container.preferences,
                                     container.defaultCollectionName,
                                     container.notices,
+                                    createSavedStateHandle(),
                                 )
                             },
                         fileOf = container.attachments::file,

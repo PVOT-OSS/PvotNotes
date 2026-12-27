@@ -3,6 +3,7 @@
 
 package org.prauga.journal.feed
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,8 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -43,17 +43,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.UiState
@@ -64,14 +69,18 @@ import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
 import com.prauga.pvot.designsystem.components.button.PvotFab
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
+import com.prauga.pvot.designsystem.components.button.PvotIconButtonDefaults
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -189,6 +198,7 @@ private fun FeedContent(
                 locale = locale,
                 onShift = { onEvent(FeedEvent.ShiftWeek(it)) },
                 onSelect = { onEvent(FeedEvent.SelectDay(it)) },
+                onClear = { onEvent(FeedEvent.ClearDay) },
             )
         }
         item { QuickAdd(onAdd = { onEvent(FeedEvent.QuickAdd(it)) }) }
@@ -204,14 +214,19 @@ private fun FeedContent(
         }
         if (state.entries.isEmpty()) {
             item {
-                PvotEmptyContent(
-                    message =
-                        stringResource(
-                            if (state.controls.selectedDay != null) R.string.no_entries_on_day
-                            else R.string.no_entries
-                        ),
-                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
-                )
+                if (state.controls.selectedDay != null) {
+                    PvotEmptyContent(
+                        message = stringResource(R.string.no_entries_on_day),
+                        actionLabel = stringResource(R.string.show_all_days),
+                        onAction = { onEvent(FeedEvent.ClearDay) },
+                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                    )
+                } else {
+                    PvotEmptyContent(
+                        message = stringResource(R.string.no_entries),
+                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                    )
+                }
             }
         }
         val grouping =
@@ -278,72 +293,150 @@ private fun WeekStrip(
     locale: Locale,
     onShift: (Long) -> Unit,
     onSelect: (LocalDate) -> Unit,
+    onClear: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val today = LocalDate.now()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onShift(-1) }) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_left),
-                stringResource(R.string.previous_week),
+    val days = weekDays(week, locale)
+    Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
+        ) {
+            Text(
+                monthLabel(days.first(), days.last(), locale),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            if (selected != null) {
+                PvotButton(
+                    text = stringResource(R.string.show_all_days),
+                    onClick = onClear,
+                    style = PvotButtonStyle.Text,
+                )
+            }
+            PvotIconButton(
+                icon = painterResource(R.drawable.ic_chevron_left),
+                contentDescription = stringResource(R.string.previous_week),
+                onClick = { onShift(-1) },
+                colors = PvotIconButtonDefaults.plainColors(),
+            )
+            PvotIconButton(
+                icon = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = stringResource(R.string.next_week),
+                onClick = { onShift(1) },
+                colors = PvotIconButtonDefaults.plainColors(),
             )
         }
-        weekDays(week, locale).forEach { day ->
-            val isSelected = day == selected
-            val hasEntries = day in daysWithEntries
-            val label =
-                stringResource(
-                    R.string.show_day,
-                    DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-                        .withLocale(locale)
-                        .format(day),
-                ) + if (hasEntries) ", " + stringResource(R.string.has_entries) else ""
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier =
-                    Modifier.weight(1f)
-                        .clip(RoundedCornerShape(AppDimens.CardCorner))
-                        .background(if (isSelected) colors.primary else Color.Transparent)
-                        .then(
-                            if (day == today && !isSelected)
-                                Modifier.border(
-                                    AppDimens.Hairline,
-                                    colors.primary,
-                                    RoundedCornerShape(AppDimens.CardCorner),
-                                )
-                            else Modifier
-                        )
-                        .clickable { onSelect(day) }
-                        .padding(vertical = PvotSpacing.S)
-                        .semantics(mergeDescendants = true) { contentDescription = label },
-            ) {
-                val content = if (isSelected) colors.onPrimary else colors.onSurface
-                Text(
-                    DateTimeFormatter.ofPattern("EEEEE", locale).format(day),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) content else colors.onSurfaceVariant,
-                )
-                Text(
-                    day.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = content,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(PvotSpacing.XS))
-                Box(
-                    Modifier.size(AppDimens.Dot)
-                        .background(
-                            if (hasEntries) (if (isSelected) colors.onPrimary else colors.primary)
-                            else Color.Transparent,
-                            CircleShape,
-                        )
+        // Seven 48dp days don't fit inside the list's gutters on a 360dp phone.
+        Row(Modifier.bleed(PvotSpacing.L - PvotSpacing.S)) {
+            days.forEach { day ->
+                DayCell(
+                    day = day,
+                    selected = day == selected,
+                    today = day == LocalDate.now(),
+                    hasEntries = day in daysWithEntries,
+                    locale = locale,
+                    onClick = { onSelect(day) },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
-        IconButton(onClick = { onShift(1) }) {
-            Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.next_week))
-        }
     }
+}
+
+@Composable
+private fun DayCell(
+    day: LocalDate,
+    selected: Boolean,
+    today: Boolean,
+    hasEntries: Boolean,
+    locale: Locale,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(day)
+    val label =
+        when {
+            today && hasEntries -> stringResource(R.string.day_today_with_entries, date)
+            today -> stringResource(R.string.day_today, date)
+            hasEntries -> stringResource(R.string.day_with_entries, date)
+            else -> date
+        }
+    val shape = RoundedCornerShape(AppDimens.CardCorner)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier =
+            modifier
+                .defaultMinSize(minHeight = AppDimens.TouchTarget)
+                .clip(shape)
+                .background(if (selected) colors.primary else Color.Transparent)
+                .then(
+                    if (today && !selected)
+                        Modifier.border(AppDimens.Hairline, colors.primary, shape)
+                    else Modifier
+                )
+                .clickable(
+                    onClickLabel =
+                        stringResource(if (selected) R.string.show_all_days else R.string.show_day),
+                    role = Role.Tab,
+                    onClick = onClick,
+                )
+                .semantics(mergeDescendants = true) {
+                    contentDescription = label
+                    this.selected = selected
+                }
+                .padding(vertical = PvotSpacing.S),
+    ) {
+        val content = if (selected) colors.onPrimary else colors.onSurface
+        Text(
+            DateTimeFormatter.ofPattern("EEEEE", locale).format(day),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) content else colors.onSurfaceVariant,
+        )
+        Text(
+            DateTimeFormatter.ofPattern("d", locale).format(day),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = if (today) FontWeight.Bold else null,
+            color = content,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(PvotSpacing.XS))
+        Box(
+            Modifier.size(AppDimens.Dot)
+                .background(
+                    if (hasEntries) (if (selected) colors.onPrimary else colors.primary)
+                    else Color.Transparent,
+                    CircleShape,
+                )
+        )
+    }
+}
+
+@Composable
+private fun monthLabel(first: LocalDate, last: LocalDate, locale: Locale): String {
+    if (YearMonth.from(first) == YearMonth.from(last)) {
+        return DateTimeFormatter.ofPattern(
+                DateFormat.getBestDateTimePattern(locale, "MMMMy"),
+                locale,
+            )
+            .format(first)
+    }
+    val format =
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMy"), locale)
+    return stringResource(R.string.month_range, format.format(first), format.format(last))
+}
+
+/** Lays the content out [horizontal] wider on each side than the space it is given. */
+private fun Modifier.bleed(horizontal: Dp): Modifier = layout { measurable, constraints ->
+    val extra = horizontal.roundToPx()
+    val placeable =
+        measurable.measure(
+            constraints.copy(
+                minWidth = constraints.maxWidth + 2 * extra,
+                maxWidth = constraints.maxWidth + 2 * extra,
+            )
+        )
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
 }
 
 @Composable

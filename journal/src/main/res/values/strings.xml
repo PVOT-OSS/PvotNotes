@@ -16,8 +16,12 @@
     <string name="group_month">Month</string>
     <string name="previous_week">Previous week</string>
     <string name="next_week">Next week</string>
-    <string name="show_day">Show %1$s</string>
-    <string name="has_entries">has entries</string>
+    <string name="show_day">Show this day</string>
+    <string name="show_all_days">Show all days</string>
+    <string name="day_today">Today, %1$s</string>
+    <string name="day_with_entries">%1$s, has entries</string>
+    <string name="day_today_with_entries">Today, %1$s, has entries</string>
+    <string name="month_range">%1$s – %2$s</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="week_of">Week of %1$s</string>

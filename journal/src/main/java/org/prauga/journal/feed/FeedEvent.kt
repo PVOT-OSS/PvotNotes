@@ -12,6 +12,8 @@ internal sealed interface FeedEvent {
 
     data class SelectDay(val day: LocalDate) : FeedEvent
 
+    data object ClearDay : FeedEvent
+
     data class QuickAdd(val text: String) : FeedEvent
 
     data object Retry : FeedEvent

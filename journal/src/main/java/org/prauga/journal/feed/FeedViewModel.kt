@@ -4,9 +4,11 @@
 package org.prauga.journal.feed
 
 import android.database.sqlite.SQLiteException
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prauga.pvot.coreui.UiState
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.prauga.journal.JournalPreferences
 import org.prauga.journal.notice.EntryNotices
@@ -34,6 +37,7 @@ internal class FeedViewModel(
     private val preferences: JournalPreferences,
     private val defaultCollectionName: String,
     private val notices: EntryNotices,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val trashed: StateFlow<Long?> = notices.trashed
 
@@ -43,7 +47,9 @@ internal class FeedViewModel(
     init {
         viewModelScope.launch {
             val grouping = preferences.grouping()
-            controls.update { it ?: FeedControls(grouping) }
+            val week = savedStateHandle.get<String>(KEY_WEEK)?.let(LocalDate::parse)
+            val day = savedStateHandle.get<String>(KEY_DAY)?.let(LocalDate::parse)
+            controls.update { it ?: FeedControls(grouping, week ?: LocalDate.now(), day) }
         }
     }
 
@@ -62,20 +68,26 @@ internal class FeedViewModel(
                 controls.update { it?.copy(grouping = event.grouping) }
                 viewModelScope.launch { preferences.setGrouping(event.grouping) }
             }
-            is FeedEvent.ShiftWeek ->
-                controls.update { it?.copy(week = it.week.plusWeeks(event.weeks)) }
+            is FeedEvent.ShiftWeek -> setControls { it.copy(week = it.week.plusWeeks(event.weeks)) }
             is FeedEvent.SelectDay ->
-                controls.update {
-                    it?.copy(
+                setControls {
+                    it.copy(
                         selectedDay = if (it.selectedDay == event.day) null else event.day,
                         week = event.day,
                     )
                 }
+            FeedEvent.ClearDay -> setControls { it.copy(selectedDay = null) }
             is FeedEvent.QuickAdd -> quickAdd(event.text)
             FeedEvent.Retry -> attempt.update { it + 1 }
             is FeedEvent.TrashNoticeShown -> notices.handled(event.id)
             is FeedEvent.UndoTrash -> viewModelScope.launch { restore(event.id) }
         }
+    }
+
+    private fun setControls(transform: (FeedControls) -> FeedControls) {
+        val updated = controls.updateAndGet { it?.let(transform) } ?: return
+        savedStateHandle[KEY_WEEK] = updated.week.toString()
+        savedStateHandle[KEY_DAY] = updated.selectedDay?.toString()
     }
 
     private suspend fun restore(id: Long) {
@@ -119,5 +131,10 @@ internal class FeedViewModel(
                     .copy(description = body, start = start)
             )
         }
+    }
+
+    private companion object {
+        const val KEY_WEEK = "week"
+        const val KEY_DAY = "day"
     }
 }
