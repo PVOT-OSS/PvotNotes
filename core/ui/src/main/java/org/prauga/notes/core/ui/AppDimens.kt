@@ -24,6 +24,7 @@ object AppDimens {
     val CompactCheckbox: Dp = 28.dp
     val PhotoRemoveBadge: Dp = 28.dp
     val Swatch: Dp = 32.dp
+    val TagHeight: Dp = 32.dp
     val TouchTarget: Dp = 48.dp
     val EmptyStateTop: Dp = 48.dp
     val Thumbnail: Dp = 88.dp

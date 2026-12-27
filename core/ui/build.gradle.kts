@@ -8,4 +8,8 @@ plugins {
 
 android { namespace = "org.prauga.notes.core.ui" }
 
-dependencies { api(libs.pvot.design.system) }
+dependencies {
+    api(libs.pvot.design.system)
+    api(libs.pvot.core.ui)
+    implementation(project(":core:model"))
+}
