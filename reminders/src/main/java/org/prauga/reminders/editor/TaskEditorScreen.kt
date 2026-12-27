@@ -472,16 +472,11 @@ private fun DueChips(due: EntryTime?, onEvent: (TaskEditorEvent) -> Unit) {
 @Composable
 private fun RepeatChip(rrule: String?, onSelect: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val preset = RepeatPreset.entries.firstOrNull { it.rule == rrule }
+    val label = repeatLabel(rrule, RepeatPreset.of(rrule))
     Box {
         AssistChip(
             onClick = { expanded = true },
-            label = {
-                Text(
-                    preset?.let { stringResource(it.label) }
-                        ?: stringResource(R.string.repeat_custom, rrule.orEmpty())
-                )
-            },
+            label = { Text(label) },
             leadingIcon = {
                 Icon(painterResource(R.drawable.ic_repeat), null, Modifier.size(AppDimens.IconM))
             },

@@ -3,8 +3,6 @@
 
 package org.prauga.reminders.editor
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import org.prauga.reminders.R
 
 internal enum class RepeatPreset(val rule: String?, val label: Int) {
@@ -13,5 +11,16 @@ internal enum class RepeatPreset(val rule: String?, val label: Int) {
     WEEKDAYS("FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", R.string.repeat_weekdays),
     WEEKLY("FREQ=WEEKLY", R.string.repeat_weekly),
     MONTHLY("FREQ=MONTHLY", R.string.repeat_monthly),
-    YEARLY("FREQ=YEARLY", R.string.repeat_yearly),
+    YEARLY("FREQ=YEARLY", R.string.repeat_yearly);
+
+    companion object {
+        /** The preset [rrule] means, written the way this app writes it or not; null for none. */
+        fun of(rrule: String?): RepeatPreset? {
+            if (rrule == null) return NONE
+            val parsed = RepeatRule.parse(rrule) ?: return null
+            return entries.firstOrNull { preset ->
+                preset.rule?.let { RepeatRule.parse(it) } == parsed
+            }
+        }
+    }
 }
