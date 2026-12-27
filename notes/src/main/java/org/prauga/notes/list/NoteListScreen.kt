@@ -81,7 +81,7 @@ import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.StateContent
 import org.prauga.notes.core.ui.entryContainerColor
-import org.prauga.notes.core.ui.markdown.MarkdownText
+import org.prauga.notes.core.ui.markdown.MarkdownPreview
 import org.prauga.notes.notice.NoteNotice
 
 @Composable
@@ -405,12 +405,7 @@ private fun NoteCard(note: Entry, modifier: Modifier, onClick: () -> Unit) {
             if (note.summary.isNotBlank() && note.description.isNotBlank())
                 Spacer(Modifier.height(PvotSpacing.S))
             if (note.description.isNotBlank()) {
-                MarkdownText(
-                    markdown = note.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxBlocks = 6,
-                )
+                MarkdownPreview(markdown = note.description)
             }
             if (note.categories.isNotEmpty()) {
                 Spacer(Modifier.height(PvotSpacing.S))

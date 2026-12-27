@@ -93,7 +93,7 @@ import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.StateContent
-import org.prauga.notes.core.ui.markdown.MarkdownText
+import org.prauga.notes.core.ui.markdown.MarkdownPreview
 
 @Composable
 internal fun FeedScreen(
@@ -502,12 +502,7 @@ private fun EntryCard(
                 )
             }
             if (entry.description.isNotBlank()) {
-                MarkdownText(
-                    markdown = entry.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxBlocks = 4,
-                )
+                MarkdownPreview(markdown = entry.description, maxLines = 6)
             }
             if (entry.attachments.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {

@@ -26,4 +26,6 @@
         <item quantity="one">%d day left</item>
         <item quantity="other">%d days left</item>
     </plurals>
+    <string name="ui_task_done">Done:</string>
+    <string name="ui_task_open">To do:</string>
 </resources>

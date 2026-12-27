@@ -179,7 +179,7 @@ private fun InlineText(
     )
 }
 
-private fun AnnotatedString.Builder.append(
+internal fun AnnotatedString.Builder.append(
     spans: List<MarkdownSpan>,
     linkColor: Color,
     codeBackground: Color,
