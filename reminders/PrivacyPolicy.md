@@ -20,6 +20,7 @@ ads, no analytics and no tracking, and it has no permission to use the internet.
   and revision number.
 - **Reminder bookkeeping**: when the app last checked for reminders that came due, and the time of
   any reminder you snoozed, so it can ring again after a restart.
+- **Settings**: whether the app lock is on and how soon it locks.
 
 All of this stays in the app's private storage. A deleted task goes, with its subtasks, to Recently
 deleted, where it stays for 30 days, until you restore it or delete it for good; its reminders don't
@@ -61,6 +62,9 @@ launcher can rank its shortcuts. This stays on your device.
 - `SCHEDULE_EXACT_ALARM`: to ring at the exact minute you set. You can allow or deny it in Android's
   settings; without it, reminders may arrive a few minutes late.
 - `RECEIVE_BOOT_COMPLETED`: to set your reminders again after your phone restarts.
+- `USE_BIOMETRIC`, for the app lock, granted without asking: when the lock is on, Android checks
+  your fingerprint, face or screen lock and only tells the app whether it was you. The app never
+  sees or stores them.
 - `org.prauga.reminders.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is added by the AndroidX library to
   keep the app's internal broadcasts private; it gives the app no access to your data.
 

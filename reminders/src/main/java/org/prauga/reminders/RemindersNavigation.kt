@@ -23,6 +23,7 @@ import org.prauga.reminders.editor.TaskEditorScreen
 import org.prauga.reminders.editor.TaskEditorViewModel
 import org.prauga.reminders.list.TaskListScreen
 import org.prauga.reminders.list.TaskListViewModel
+import org.prauga.reminders.settings.SettingsScreen
 
 @Serializable internal data object TaskList : NavKey
 
@@ -31,6 +32,8 @@ internal data class TaskEditor(val id: Long = 0, val title: String = "", val tex
     NavKey
 
 @Serializable internal data object Trash : NavKey
+
+@Serializable internal data object Settings : NavKey
 
 @Composable
 internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> Unit) {
@@ -68,6 +71,7 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
                         onOpenTask = { backStack.add(TaskEditor(id = it)) },
                         onNewTask = { backStack.add(TaskEditor()) },
                         onOpenTrash = { backStack.add(Trash) },
+                        onOpenSettings = { backStack.add(Settings) },
                     )
                 }
                 entry<Trash> {
@@ -85,6 +89,7 @@ internal fun RemindersNavigation(request: TaskEditor?, onRequestHandled: () -> U
                         onBack = { backStack.removeLastOrNull() },
                     )
                 }
+                entry<Settings> { SettingsScreen(onBack = { backStack.removeLastOrNull() }) }
                 entry<TaskEditor> { key ->
                     TaskEditorScreen(
                         viewModel =

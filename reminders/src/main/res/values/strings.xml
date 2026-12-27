@@ -47,6 +47,8 @@
         <item quantity="other">%d reminders will be deleted with their subtasks. You can\'t undo this.</item>
     </plurals>
     <string name="more_options">More options</string>
+    <string name="settings">Settings</string>
+    <string name="privacy">Privacy</string>
     <string name="title">Title</string>
     <string name="notes">Notes</string>
     <string name="due">Due</string>

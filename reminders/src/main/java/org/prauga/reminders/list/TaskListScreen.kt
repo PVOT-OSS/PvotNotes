@@ -58,6 +58,7 @@ import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotMenu
 import com.prauga.pvot.designsystem.components.PvotMenuItem
+import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
@@ -80,6 +81,7 @@ internal fun TaskListScreen(
     onOpenTask: (Long) -> Unit,
     onNewTask: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
@@ -97,7 +99,13 @@ internal fun TaskListScreen(
                                 label = stringResource(R.string.recently_deleted),
                                 onClick = onOpenTrash,
                                 icon = R.drawable.ic_delete,
-                            )
+                            ),
+                            PvotMenuSeparator,
+                            PvotMenuItem(
+                                label = stringResource(R.string.settings),
+                                onClick = onOpenSettings,
+                                icon = R.drawable.ic_settings,
+                            ),
                         ),
                     contentDescription = stringResource(R.string.more_options),
                 )
