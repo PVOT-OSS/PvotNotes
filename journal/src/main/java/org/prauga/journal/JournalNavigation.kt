@@ -19,11 +19,15 @@ import org.prauga.journal.editor.EntryEditorScreen
 import org.prauga.journal.editor.EntryEditorViewModel
 import org.prauga.journal.feed.FeedScreen
 import org.prauga.journal.feed.FeedViewModel
+import org.prauga.journal.home.HomeScreen
+import org.prauga.journal.home.HomeViewModel
 import org.prauga.journal.settings.SettingsScreen
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.ui.trash.RecentlyDeletedScreen
 import org.prauga.notes.core.ui.trash.RecentlyDeletedTexts
 import org.prauga.notes.core.ui.trash.RecentlyDeletedViewModel
+
+@Serializable internal data object Home : NavKey
 
 /** A journal's entries, or every journal's when [journalId] is null. */
 @Serializable internal data class Feed(val journalId: Long? = null) : NavKey
@@ -48,7 +52,7 @@ internal data class EntryEditor(
 
 @Composable
 internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Unit) {
-    val backStack = rememberNavBackStack(Feed())
+    val backStack = rememberNavBackStack(Home)
     val container = LocalContext.current.appContainer
 
     LaunchedEffect(request) {
@@ -68,6 +72,16 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
             ),
         entryProvider =
             entryProvider {
+                entry<Home> {
+                    HomeScreen(
+                        viewModel =
+                            viewModel { HomeViewModel(container.repository, container.journals) },
+                        onOpenJournal = { backStack.add(Feed(it)) },
+                        onNewEntry = { backStack.add(EntryEditor()) },
+                        onOpenTrash = { backStack.add(Trash) },
+                        onOpenSettings = { backStack.add(Settings) },
+                    )
+                }
                 entry<Feed> { key ->
                     FeedScreen(
                         viewModel =
@@ -88,8 +102,7 @@ internal fun JournalNavigation(request: EntryEditor?, onRequestHandled: () -> Un
                                 EntryEditor(date = day?.toString(), journalId = key.journalId)
                             )
                         },
-                        onOpenTrash = { backStack.add(Trash) },
-                        onOpenSettings = { backStack.add(Settings) },
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<Settings> { SettingsScreen(onBack = { backStack.removeLastOrNull() }) }

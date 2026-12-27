@@ -64,8 +64,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
-import com.prauga.pvot.designsystem.components.PvotMenuItem
-import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
@@ -76,7 +74,6 @@ import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.button.PvotIconButtonDefaults
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
-import com.prauga.pvot.designsystem.navigation.PvotTopBarMenu
 import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.io.File
@@ -101,8 +98,7 @@ internal fun FeedScreen(
     fileOf: (Attachment) -> File?,
     onOpenEntry: (Long) -> Unit,
     onNewEntry: (LocalDate?) -> Unit,
-    onOpenTrash: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
@@ -145,27 +141,7 @@ internal fun FeedScreen(
     val listState = rememberLazyListState()
     val compact = rememberPvotTopBarCompact(listState)
     PvotScreenScaffold(
-        topBar = {
-            PvotTopBar(title = feedTitle(loaded), compact = compact) {
-                PvotTopBarMenu(
-                    entries =
-                        listOf(
-                            PvotMenuItem(
-                                label = stringResource(R.string.recently_deleted),
-                                onClick = onOpenTrash,
-                                icon = R.drawable.ic_delete,
-                            ),
-                            PvotMenuSeparator,
-                            PvotMenuItem(
-                                label = stringResource(R.string.settings),
-                                onClick = onOpenSettings,
-                                icon = R.drawable.ic_settings,
-                            ),
-                        ),
-                    contentDescription = stringResource(R.string.more_options),
-                )
-            }
-        },
+        topBar = { PvotTopBar(title = feedTitle(loaded), onBack = onBack, compact = compact) },
         snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(

@@ -9,6 +9,28 @@
     <string name="new_entry">New entry</string>
     <string name="all_entries">All entries</string>
     <string name="choose_journal">Choose journal</string>
+    <string name="journals">Journals</string>
+    <plurals name="entry_count">
+        <item quantity="one">%1$s entry</item>
+        <item quantity="other">%1$s entries</item>
+    </plurals>
+    <string name="insights">Insights</string>
+    <string name="stat_words">Words this month</string>
+    <string name="stat_entries">Entries this year</string>
+    <string name="stat_days">Days journaled this year</string>
+    <string name="insights_description">Insights: %1$s, %2$s, %3$s</string>
+    <plurals name="words_this_month">
+        <item quantity="one">%1$s word this month</item>
+        <item quantity="other">%1$s words this month</item>
+    </plurals>
+    <plurals name="entries_this_year">
+        <item quantity="one">%1$s entry this year</item>
+        <item quantity="other">%1$s entries this year</item>
+    </plurals>
+    <plurals name="days_this_year">
+        <item quantity="one">%1$s day journaled this year</item>
+        <item quantity="other">%1$s days journaled this year</item>
+    </plurals>
     <string name="quick_entry">What\'s on your mind?</string>
     <string name="add_entry">Add entry</string>
     <string name="no_entries">Nothing written yet</string>
