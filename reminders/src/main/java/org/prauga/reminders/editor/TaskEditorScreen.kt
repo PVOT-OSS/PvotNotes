@@ -88,6 +88,7 @@ import org.prauga.reminders.list.Priority
 import org.prauga.reminders.list.dueLabel
 import org.prauga.reminders.list.label
 import org.prauga.reminders.list.rememberDueText
+import org.prauga.reminders.taskTitle
 
 private val ALARM_PRESETS = listOf(0, 10, 60, 24 * 60)
 
@@ -243,13 +244,14 @@ private fun EditorContent(
         Label(stringResource(R.string.subtasks))
         state.subtasks.forEach { subtask ->
             val done = subtask.completed != null
+            val title = taskTitle(subtask.summary)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(
                     checked = done,
                     onCheckedChange = { onEvent(TaskEditorEvent.SetSubtaskDone(subtask.id, it)) },
                 )
                 Text(
-                    subtask.summary,
+                    title,
                     style = typography.bodyLarge,
                     color = if (done) colors.onSurfaceVariant else colors.onSurface,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
@@ -258,7 +260,7 @@ private fun EditorContent(
                 IconButton(onClick = { onEvent(TaskEditorEvent.RemoveSubtask(subtask.id)) }) {
                     Icon(
                         painterResource(R.drawable.ic_close),
-                        stringResource(R.string.remove_subtask, subtask.summary),
+                        stringResource(R.string.remove_subtask, title),
                         Modifier.size(AppDimens.IconM),
                     )
                 }

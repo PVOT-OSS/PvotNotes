@@ -7,6 +7,7 @@
     <string name="app_name">Reminders</string>
     <string name="default_collection">Reminders</string>
     <string name="new_reminder">New reminder</string>
+    <string name="untitled_reminder">Untitled reminder</string>
     <string name="quick_reminder">Quick reminder</string>
     <string name="add_reminder_item">Add reminder</string>
     <string name="no_reminders">Nothing to do</string>
@@ -88,7 +89,7 @@
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="done">Done</string>
-    <string name="snooze">Snooze 10 min</string>
+    <string name="snooze">Snooze 10 minutes</string>
     <string name="delete_task_title">Delete this reminder?</string>
     <string name="delete_task_message">Its subtasks will be deleted too.</string>
     <string name="exact_alarm_title">Let reminders ring on time</string>

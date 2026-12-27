@@ -57,6 +57,7 @@ import java.time.Instant
 import java.time.ZoneId
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.reminders.R
+import org.prauga.reminders.taskTitle
 
 @Composable
 internal fun TaskListScreen(
@@ -211,11 +212,9 @@ private fun TaskRowCard(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val title = taskTitle(task.summary)
             val toggleLabel =
-                stringResource(
-                    if (done) R.string.mark_not_done else R.string.mark_done,
-                    task.summary,
-                )
+                stringResource(if (done) R.string.mark_not_done else R.string.mark_done, title)
             Checkbox(
                 checked = done,
                 onCheckedChange = { onToggle() },
@@ -224,7 +223,7 @@ private fun TaskRowCard(
             )
             Column(modifier = Modifier.weight(1f).padding(vertical = PvotSpacing.S)) {
                 Text(
-                    text = task.summary.ifBlank { " " },
+                    text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (done) colors.onSurfaceVariant else colors.onSurface,
                     textDecoration = if (done) TextDecoration.LineThrough else null,

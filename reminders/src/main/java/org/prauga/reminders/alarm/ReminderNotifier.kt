@@ -22,6 +22,7 @@ import org.prauga.reminders.MainActivity
 import org.prauga.reminders.R
 import org.prauga.reminders.list.dueLabel
 import org.prauga.reminders.list.dueText
+import org.prauga.reminders.taskTitle
 import timber.log.Timber
 
 internal class ReminderNotifier(private val context: Context) {
@@ -71,19 +72,21 @@ internal class ReminderNotifier(private val context: Context) {
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_reminder)
-                .setContentTitle(task.summary.ifBlank { context.getString(R.string.app_name) })
+                .setContentTitle(
+                    taskTitle(task.summary, context.getString(R.string.untitled_reminder))
+                )
                 .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(openIntent(task.id))
                 .addAction(
-                    0,
+                    R.drawable.ic_check,
                     context.getString(R.string.done),
                     actionIntent(task.id, NotificationActionReceiver.ACTION_DONE, 1),
                 )
                 .addAction(
-                    0,
+                    R.drawable.ic_snooze,
                     context.getString(R.string.snooze),
                     actionIntent(task.id, NotificationActionReceiver.ACTION_SNOOZE, 2),
                 )
