@@ -5,6 +5,7 @@ package org.prauga.reminders.list
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -223,15 +224,19 @@ private fun TaskListContent(
             }
             if (!completed || state.showCompleted) {
                 items(rows, key = { it.task.id }) { row ->
-                    TaskRowCard(
-                        row = row,
-                        overdue = section == Section.OVERDUE,
-                        now = state.now,
-                        onToggle = {
-                            onEvent(TaskListEvent.SetDone(row.task.id, row.task.completed == null))
-                        },
-                        onOpen = { onOpenTask(row.task.id) },
-                    )
+                    Box(Modifier.animateItem()) {
+                        TaskRowCard(
+                            row = row,
+                            overdue = section == Section.OVERDUE,
+                            now = state.now,
+                            onToggle = {
+                                onEvent(
+                                    TaskListEvent.SetDone(row.task.id, row.task.completed == null)
+                                )
+                            },
+                            onOpen = { onOpenTask(row.task.id) },
+                        )
+                    }
                 }
             }
         }

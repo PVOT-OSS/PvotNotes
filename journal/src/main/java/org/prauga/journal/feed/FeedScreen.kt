@@ -278,14 +278,16 @@ private fun FeedContent(
                 )
             }
             items(entries, key = { it.id }) { entry ->
-                EntryCard(
-                    entry,
-                    fileOf,
-                    grouping,
-                    zone,
-                    locale,
-                    onClick = { onOpenEntry(entry.id) },
-                )
+                Box(Modifier.animateItem()) {
+                    EntryCard(
+                        entry,
+                        fileOf,
+                        grouping,
+                        zone,
+                        locale,
+                        onClick = { onOpenEntry(entry.id) },
+                    )
+                }
             }
         }
     }

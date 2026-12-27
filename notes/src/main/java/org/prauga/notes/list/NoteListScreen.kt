@@ -366,9 +366,13 @@ private fun NoteListContent(
         val (pinned, others) = state.notes.partition { it.pinned }
         val sectioned = pinned.isNotEmpty() && others.isNotEmpty()
         if (sectioned) sectionHeader(R.string.pinned_section)
-        items(pinned, key = { it.id }) { note -> NoteCard(note, onClick = { onOpenNote(note.id) }) }
+        items(pinned, key = { it.id }) { note ->
+            NoteCard(note, Modifier.animateItem(), onClick = { onOpenNote(note.id) })
+        }
         if (sectioned) sectionHeader(R.string.others_section)
-        items(others, key = { it.id }) { note -> NoteCard(note, onClick = { onOpenNote(note.id) }) }
+        items(others, key = { it.id }) { note ->
+            NoteCard(note, Modifier.animateItem(), onClick = { onOpenNote(note.id) })
+        }
     }
 }
 
@@ -385,13 +389,13 @@ private fun LazyStaggeredGridScope.sectionHeader(@StringRes title: Int) {
 }
 
 @Composable
-private fun NoteCard(note: Entry, onClick: () -> Unit) {
+private fun NoteCard(note: Entry, modifier: Modifier, onClick: () -> Unit) {
     PvotCard(
         onClick = onClick,
         colors =
             note.color?.let { PvotCardDefaults.colors(containerColor = entryContainerColor(it)) }
                 ?: PvotCardDefaults.colors(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(PvotSpacing.L)) {
             if (note.summary.isNotBlank() || note.pinned) {
