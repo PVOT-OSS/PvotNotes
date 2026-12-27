@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,8 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.coreui.PvotErrorContent
-import com.prauga.pvot.coreui.PvotLoadingContent
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
@@ -72,6 +71,7 @@ import org.prauga.journal.R
 import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
+import org.prauga.notes.core.ui.StateContent
 import org.prauga.notes.core.ui.markdown.MarkdownText
 
 @Composable
@@ -82,35 +82,8 @@ internal fun FeedScreen(
     onNewEntry: (LocalDate?) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    when (val current = state) {
-        UiState.Loading -> PvotLoadingContent()
-        is UiState.Error ->
-            PvotErrorContent(
-                title = stringResource(R.string.error_title),
-                message = stringResource(R.string.error_message),
-                onRetry = { viewModel.onEvent(FeedEvent.Retry) },
-            )
-        is UiState.Success ->
-            FeedScaffold(
-                state = current.data,
-                onEvent = viewModel::onEvent,
-                fileOf = fileOf,
-                onOpenEntry = onOpenEntry,
-                onNewEntry = onNewEntry,
-            )
-    }
-}
-
-@Composable
-private fun FeedScaffold(
-    state: FeedState,
-    onEvent: (FeedEvent) -> Unit,
-    fileOf: (Attachment) -> File?,
-    onOpenEntry: (Long) -> Unit,
-    onNewEntry: (LocalDate?) -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val zone = ZoneId.systemDefault()
+    val onEvent = viewModel::onEvent
+    val loaded = (state as? UiState.Success)?.data
     val listState = rememberLazyListState()
     val compact = rememberPvotTopBarCompact(listState)
     PvotScreenScaffold(
@@ -118,78 +91,100 @@ private fun FeedScaffold(
         floatingAction = {
             PvotFab(
                 icon = painterResource(R.drawable.ic_add),
-                onClick = { onNewEntry(state.controls.selectedDay) },
+                onClick = { onNewEntry(loaded?.controls?.selectedDay) },
                 contentDescription = stringResource(R.string.new_entry),
                 text = stringResource(R.string.new_entry),
             )
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = PvotSpacing.L,
-                    end = PvotSpacing.L,
-                    top = padding.calculateTopPadding() + PvotSpacing.S,
-                    bottom = padding.calculateBottomPadding() + AppDimens.FabClearance,
-                ),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
-        ) {
+        StateContent(
+            state = state,
+            padding = padding,
+            errorTitle = stringResource(R.string.error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(FeedEvent.Retry) },
+        ) { current ->
+            FeedContent(current, listState, padding, onEvent, fileOf, onOpenEntry)
+        }
+    }
+}
+
+@Composable
+private fun FeedContent(
+    state: FeedState,
+    listState: LazyListState,
+    padding: PaddingValues,
+    onEvent: (FeedEvent) -> Unit,
+    fileOf: (Attachment) -> File?,
+    onOpenEntry: (Long) -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val zone = ZoneId.systemDefault()
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                start = PvotSpacing.L,
+                end = PvotSpacing.L,
+                top = padding.calculateTopPadding() + PvotSpacing.S,
+                bottom = padding.calculateBottomPadding() + AppDimens.FabClearance,
+            ),
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
+    ) {
+        item {
+            WeekStrip(
+                week = state.controls.week,
+                selected = state.controls.selectedDay,
+                daysWithEntries = state.daysWithEntries,
+                locale = locale,
+                onShift = { onEvent(FeedEvent.ShiftWeek(it)) },
+                onSelect = { onEvent(FeedEvent.SelectDay(it)) },
+            )
+        }
+        item { QuickAdd(onAdd = { onEvent(FeedEvent.QuickAdd(it)) }) }
+        if (state.controls.selectedDay == null) {
             item {
-                WeekStrip(
-                    week = state.controls.week,
-                    selected = state.controls.selectedDay,
-                    daysWithEntries = state.daysWithEntries,
-                    locale = locale,
-                    onShift = { onEvent(FeedEvent.ShiftWeek(it)) },
-                    onSelect = { onEvent(FeedEvent.SelectDay(it)) },
+                PvotSegmentedControl(
+                    options = Grouping.entries.map { stringResource(it.label) },
+                    selectedIndex = state.controls.grouping.ordinal,
+                    onSelect = { onEvent(FeedEvent.SetGrouping(Grouping.entries[it])) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            item { QuickAdd(onAdd = { onEvent(FeedEvent.QuickAdd(it)) }) }
-            if (state.controls.selectedDay == null) {
-                item {
-                    PvotSegmentedControl(
-                        options = Grouping.entries.map { stringResource(it.label) },
-                        selectedIndex = state.controls.grouping.ordinal,
-                        onSelect = { onEvent(FeedEvent.SetGrouping(Grouping.entries[it])) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        }
+        if (state.entries.isEmpty()) {
+            item {
+                PvotEmptyContent(
+                    message =
+                        stringResource(
+                            if (state.controls.selectedDay != null) R.string.no_entries_on_day
+                            else R.string.no_entries
+                        ),
+                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                )
             }
-            if (state.entries.isEmpty()) {
-                item {
-                    PvotEmptyContent(
-                        message =
-                            stringResource(
-                                if (state.controls.selectedDay != null) R.string.no_entries_on_day
-                                else R.string.no_entries
-                            ),
-                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
-                    )
-                }
+        }
+        val grouping =
+            if (state.controls.selectedDay != null) Grouping.DAY else state.controls.grouping
+        timeline(state.entries, grouping, zone, locale).forEach { (period, entries) ->
+            item(key = "period-${period.grouping}-${period.start}") {
+                Text(
+                    periodTitle(period, LocalDate.now(zone), locale),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = PvotSpacing.S, start = PvotSpacing.XS),
+                )
             }
-            val grouping =
-                if (state.controls.selectedDay != null) Grouping.DAY else state.controls.grouping
-            timeline(state.entries, grouping, zone, locale).forEach { (period, entries) ->
-                item(key = "period-${period.grouping}-${period.start}") {
-                    Text(
-                        periodTitle(period, LocalDate.now(zone), locale),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = PvotSpacing.S, start = PvotSpacing.XS),
-                    )
-                }
-                items(entries, key = { it.id }) { entry ->
-                    EntryCard(
-                        entry,
-                        fileOf,
-                        grouping,
-                        zone,
-                        locale,
-                        onClick = { onOpenEntry(entry.id) },
-                    )
-                }
+            items(entries, key = { it.id }) { entry ->
+                EntryCard(
+                    entry,
+                    fileOf,
+                    grouping,
+                    zone,
+                    locale,
+                    onClick = { onOpenEntry(entry.id) },
+                )
             }
         }
     }

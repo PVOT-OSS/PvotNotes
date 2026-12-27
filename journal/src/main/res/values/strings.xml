@@ -40,4 +40,6 @@
     <string name="edited_at">Edited %1$s</string>
     <string name="error_title">Couldn\'t load your journal</string>
     <string name="error_message">Something went wrong reading the journal on this device.</string>
+    <string name="open_error_title">Couldn\'t open this entry</string>
+    <string name="entry_deleted">This entry was deleted</string>
 </resources>

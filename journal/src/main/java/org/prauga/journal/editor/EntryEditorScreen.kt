@@ -80,6 +80,7 @@ import org.prauga.journal.R
 import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
+import org.prauga.notes.core.ui.StateContent
 import org.prauga.notes.core.ui.markdown.MarkdownText
 
 @Composable
@@ -96,89 +97,50 @@ internal fun EntryEditorScreen(
             }
         }
     }
-    when (val current = state) {
-        is UiState.Success ->
-            EntryEditorScaffold(
-                state = current.data,
-                onEvent = viewModel::onEvent,
-                fileOf = fileOf,
-                onClose = onClose,
-            )
-        UiState.Loading,
-        is UiState.Error -> Unit
-    }
-}
-
-@Composable
-private fun EntryEditorScaffold(
-    state: EntryEditorState,
-    onEvent: (EntryEditorEvent) -> Unit,
-    fileOf: (Attachment) -> File?,
-    onClose: () -> Unit,
-) {
-    val context = LocalContext.current
+    val onEvent = viewModel::onEvent
+    val loaded = (state as? UiState.Success)?.data
     var confirmDelete by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<Attachment?>(null) }
-    val shareTitle = stringResource(R.string.share)
     val scroll = rememberScrollState()
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(title = "", onBack = onClose, compact = true) {
-                PvotTopBarAction(
-                    icon =
-                        painterResource(
-                            if (state.editing) R.drawable.ic_check else R.drawable.ic_edit
-                        ),
-                    contentDescription =
-                        stringResource(if (state.editing) R.string.done else R.string.edit),
-                    onClick = { onEvent(EntryEditorEvent.SetEditing(!state.editing)) },
-                )
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_share),
-                    contentDescription = shareTitle,
-                    enabled = state.title.isNotBlank() || state.body.isNotBlank(),
-                    onClick = {
-                        val send =
-                            Intent(Intent.ACTION_SEND)
-                                .setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, shareText(state.title, state.body))
-                        if (state.title.isNotBlank())
-                            send.putExtra(Intent.EXTRA_SUBJECT, state.title)
-                        context.startActivity(Intent.createChooser(send, shareTitle))
-                    },
-                )
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.delete),
-                    onClick = {
-                        if (state.saved) confirmDelete = true else onEvent(EntryEditorEvent.Delete)
-                    },
-                )
+                if (loaded != null) EditorActions(loaded, onEvent) { confirmDelete = true }
             }
         }
     ) { padding ->
-        EditorContent(
+        StateContent(
             state = state,
-            onEvent = onEvent,
-            fileOf = fileOf,
-            onViewPhoto = { viewing = it },
-            modifier =
-                Modifier.fillMaxSize()
-                    .imePadding()
-                    .verticalScroll(scroll)
-                    .padding(
-                        top = padding.calculateTopPadding(),
-                        bottom = padding.calculateBottomPadding(),
-                    )
-                    .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
-        )
+            padding = padding,
+            errorTitle = stringResource(R.string.open_error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(EntryEditorEvent.Retry) },
+            notFoundMessage = stringResource(R.string.entry_deleted),
+        ) { current ->
+            EditorContent(
+                state = current,
+                onEvent = onEvent,
+                fileOf = fileOf,
+                onViewPhoto = { viewing = it },
+                modifier =
+                    Modifier.fillMaxSize()
+                        .imePadding()
+                        .verticalScroll(scroll)
+                        .padding(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding(),
+                        )
+                        .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
+            )
+        }
     }
     PvotDialog(
-        visible = confirmDelete,
+        visible = confirmDelete && loaded != null,
         onDismissRequest = { confirmDelete = false },
         title = stringResource(R.string.delete_entry_title),
         message =
-            if (state.attachments.isNotEmpty()) stringResource(R.string.delete_entry_message)
+            if (loaded?.attachments.orEmpty().isNotEmpty())
+                stringResource(R.string.delete_entry_message)
             else null,
         destructive = true,
     ) {
@@ -215,6 +177,39 @@ private fun EntryEditorScaffold(
             }
         }
     }
+}
+
+@Composable
+private fun EditorActions(
+    state: EntryEditorState,
+    onEvent: (EntryEditorEvent) -> Unit,
+    onConfirmDelete: () -> Unit,
+) {
+    val context = LocalContext.current
+    val shareTitle = stringResource(R.string.share)
+    PvotTopBarAction(
+        icon = painterResource(if (state.editing) R.drawable.ic_check else R.drawable.ic_edit),
+        contentDescription = stringResource(if (state.editing) R.string.done else R.string.edit),
+        onClick = { onEvent(EntryEditorEvent.SetEditing(!state.editing)) },
+    )
+    PvotTopBarAction(
+        icon = painterResource(R.drawable.ic_share),
+        contentDescription = shareTitle,
+        enabled = state.title.isNotBlank() || state.body.isNotBlank(),
+        onClick = {
+            val send =
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, shareText(state.title, state.body))
+            if (state.title.isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, state.title)
+            context.startActivity(Intent.createChooser(send, shareTitle))
+        },
+    )
+    PvotTopBarAction(
+        icon = painterResource(R.drawable.ic_delete),
+        contentDescription = stringResource(R.string.delete),
+        onClick = { if (state.saved) onConfirmDelete() else onEvent(EntryEditorEvent.Delete) },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -3,6 +3,7 @@
 
 package org.prauga.journal.editor
 
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
@@ -20,8 +21,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -35,23 +36,29 @@ import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.model.Entry
+import org.prauga.notes.core.model.EntryNotFoundException
 import org.prauga.notes.core.model.EntryTime
 import org.prauga.notes.core.ui.markdown.MarkdownParser
+import timber.log.Timber
 
 @OptIn(FlowPreview::class)
 internal class EntryEditorViewModel(
     private val repository: EntryRepository,
     private val store: AttachmentStore,
-    key: EntryEditor,
-    defaultCollectionName: String,
+    private val key: EntryEditor,
+    private val defaultCollectionName: String,
     private val applicationScope: CoroutineScope,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val form = MutableStateFlow<EntryEditorState?>(null)
+    private val loadFailure = MutableStateFlow<Throwable?>(null)
     val state: StateFlow<UiState<EntryEditorState>> =
-        form
-            .map<EntryEditorState?, UiState<EntryEditorState>> { current ->
-                current?.let { UiState.Success(it) } ?: UiState.Loading
+        combine(form, loadFailure) { current, failure ->
+                when {
+                    current != null -> UiState.Success(current)
+                    failure != null -> UiState.Error(failure.message.orEmpty(), failure)
+                    else -> UiState.Loading
+                }
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
@@ -65,33 +72,29 @@ internal class EntryEditorViewModel(
     private var revised = false
 
     init {
+        load()
+        viewModelScope.launch { edits.receiveAsFlow().debounce(SAVE_DELAY_MS).collect { save() } }
+    }
+
+    private fun load() {
+        loadFailure.value = null
         viewModelScope.launch {
-            val zone = ZoneId.systemDefault()
-            val existing = savedId(key)?.let { repository.getEntry(it) }
             val loaded =
-                existing
-                    ?: run {
-                        val now = LocalDateTime.now(zone).withSecond(0).withNano(0)
-                        val day = key.date?.let(::dateOrNull)
-                        val start =
-                            if (day == null || day == now.toLocalDate()) now else day.atTime(12, 0)
-                        val shared = key.image?.let { store.import(it.toUri()) }
-                        repository
-                            .newEntry(
-                                Component.VJOURNAL,
-                                repository.defaultCollection(defaultCollectionName).id,
-                            )
-                            .copy(
-                                summary = key.title,
-                                description = key.text,
-                                start = EntryTime.DateTime(start, zone),
-                                attachments = listOfNotNull(shared),
-                            )
-                    }
+                try {
+                    open()
+                } catch (e: SQLiteException) {
+                    Timber.e(e, "Couldn't open entry %d", key.id)
+                    loadFailure.value = e
+                    return@launch
+                }
+            if (loaded == null) {
+                loadFailure.value = EntryNotFoundException(key.id)
+                return@launch
+            }
             entry = loaded
             form.value =
                 EntryEditorState(
-                    moment = loaded.moment(zone),
+                    moment = loaded.moment(ZoneId.systemDefault()),
                     title = loaded.summary,
                     body = loaded.description,
                     categories = loaded.categories,
@@ -103,7 +106,25 @@ internal class EntryEditorViewModel(
                 )
             if (loaded.id == 0L && !loaded.isBlank()) edits.send(Unit)
         }
-        viewModelScope.launch { edits.receiveAsFlow().debounce(SAVE_DELAY_MS).collect { save() } }
+    }
+
+    /** The entry to edit: the stored one, a new one, or null when the stored one is gone. */
+    private suspend fun open(): Entry? {
+        val id = savedId(key)
+        if (id != null) return repository.getEntry(id)?.takeIf { it.deletedAt == null }
+        val zone = ZoneId.systemDefault()
+        val now = LocalDateTime.now(zone).withSecond(0).withNano(0)
+        val day = key.date?.let(::dateOrNull)
+        val start = if (day == null || day == now.toLocalDate()) now else day.atTime(12, 0)
+        val shared = key.image?.let { store.import(it.toUri()) }
+        return repository
+            .newEntry(Component.VJOURNAL, repository.defaultCollection(defaultCollectionName).id)
+            .copy(
+                summary = key.title,
+                description = key.text,
+                start = EntryTime.DateTime(start, zone),
+                attachments = listOfNotNull(shared),
+            )
     }
 
     fun onEvent(event: EntryEditorEvent) {
@@ -124,6 +145,7 @@ internal class EntryEditorViewModel(
             is EntryEditorEvent.AddPhotos -> addPhotos(event.uris)
             is EntryEditorEvent.RemovePhoto -> removePhoto(event.attachment)
             EntryEditorEvent.Delete -> delete()
+            EntryEditorEvent.Retry -> if (form.value == null) load()
         }
     }
 

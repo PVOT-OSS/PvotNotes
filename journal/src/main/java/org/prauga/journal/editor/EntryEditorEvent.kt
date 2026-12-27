@@ -30,4 +30,6 @@ internal sealed interface EntryEditorEvent {
     data class RemovePhoto(val attachment: Attachment) : EntryEditorEvent
 
     data object Delete : EntryEditorEvent
+
+    data object Retry : EntryEditorEvent
 }
