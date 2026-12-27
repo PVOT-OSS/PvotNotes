@@ -248,7 +248,7 @@ private fun FeedContent(
         val grouping =
             if (state.controls.selectedDay != null) Grouping.DAY else state.controls.grouping
         timeline(state.entries, grouping, zone, locale).forEach { (period, entries) ->
-            item(key = "period-${period.grouping}-${period.start}") {
+            item(key = "period-${period.grouping}-${period.start}", contentType = PERIOD_HEADER) {
                 Text(
                     periodTitle(period, LocalDate.now(zone), locale),
                     style = MaterialTheme.typography.titleSmall,
@@ -256,7 +256,7 @@ private fun FeedContent(
                     modifier = Modifier.padding(top = PvotSpacing.S),
                 )
             }
-            items(entries, key = { it.id }) { entry ->
+            items(entries, key = { it.id }, contentType = { ENTRY_CARD }) { entry ->
                 Box(Modifier.animateItem()) {
                     EntryCard(
                         entry,
@@ -588,3 +588,6 @@ private fun QuickAdd(onAdd: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     )
 }
+
+private const val ENTRY_CARD = "entry"
+private const val PERIOD_HEADER = "period"

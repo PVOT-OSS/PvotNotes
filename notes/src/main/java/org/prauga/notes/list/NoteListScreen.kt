@@ -353,18 +353,18 @@ private fun NoteListContent(
         val (pinned, others) = state.notes.partition { it.pinned }
         val sectioned = pinned.isNotEmpty() && others.isNotEmpty()
         if (sectioned) sectionHeader(R.string.pinned_section)
-        items(pinned, key = { it.id }) { note ->
+        items(pinned, key = { it.id }, contentType = { NOTE_CARD }) { note ->
             NoteCard(note, Modifier.animateItem(), onClick = { onOpenNote(note.id) })
         }
         if (sectioned) sectionHeader(R.string.others_section)
-        items(others, key = { it.id }) { note ->
+        items(others, key = { it.id }, contentType = { NOTE_CARD }) { note ->
             NoteCard(note, Modifier.animateItem(), onClick = { onOpenNote(note.id) })
         }
     }
 }
 
 private fun LazyStaggeredGridScope.sectionHeader(@StringRes title: Int) {
-    item(key = title, span = StaggeredGridItemSpan.FullLine) {
+    item(key = title, contentType = SECTION_HEADER, span = StaggeredGridItemSpan.FullLine) {
         PvotSectionHeader(
             title = stringResource(title),
             modifier = Modifier.padding(top = PvotSpacing.S).semantics { heading() },
@@ -485,3 +485,6 @@ private fun SortSheet(current: NoteSort, onEvent: (NoteListEvent) -> Unit, onDis
         }
     }
 }
+
+private const val NOTE_CARD = "note"
+private const val SECTION_HEADER = "header"

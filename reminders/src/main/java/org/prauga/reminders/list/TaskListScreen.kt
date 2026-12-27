@@ -207,7 +207,7 @@ private fun TaskListContent(
         }
         state.sections.forEach { (section, rows) ->
             val completed = section == Section.COMPLETED
-            item(key = "header-$section") {
+            item(key = "header-$section", contentType = SECTION_HEADER) {
                 SectionHeader(
                     title =
                         when (section) {
@@ -223,7 +223,7 @@ private fun TaskListContent(
                 )
             }
             if (!completed || state.showCompleted) {
-                items(rows, key = { it.task.id }) { row ->
+                items(rows, key = { it.task.id }, contentType = { TASK_ROW }) { row ->
                     Box(Modifier.animateItem()) {
                         TaskRowCard(
                             row = row,
@@ -459,3 +459,6 @@ internal fun Priority.color(): Color =
         Priority.LOW -> MaterialTheme.colorScheme.primary
         Priority.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+
+private const val TASK_ROW = "task"
+private const val SECTION_HEADER = "header"
