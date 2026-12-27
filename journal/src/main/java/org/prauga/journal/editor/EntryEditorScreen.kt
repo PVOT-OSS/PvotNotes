@@ -61,7 +61,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
-import com.prauga.pvot.designsystem.components.PvotMenu
 import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
@@ -72,6 +71,7 @@ import com.prauga.pvot.designsystem.components.picker.PvotDatePickerDialog
 import com.prauga.pvot.designsystem.components.picker.PvotTimePickerDialog
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
+import com.prauga.pvot.designsystem.navigation.PvotTopBarMenu
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.io.File
 import java.time.LocalDateTime
@@ -194,7 +194,7 @@ private fun EditorActions(state: EntryEditorState, onEvent: (EntryEditorEvent) -
         },
     )
     if (state.saved || !state.blank) {
-        PvotMenu(
+        PvotTopBarMenu(
             entries =
                 listOf(
                     PvotMenuItem(

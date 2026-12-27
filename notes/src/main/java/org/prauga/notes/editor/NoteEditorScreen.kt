@@ -45,12 +45,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
-import com.prauga.pvot.designsystem.components.PvotMenu
 import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
+import com.prauga.pvot.designsystem.navigation.PvotTopBarMenu
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
 import kotlinx.coroutines.delay
@@ -130,7 +130,7 @@ private fun EditorActions(state: NoteEditorState, onEvent: (NoteEditorEvent) -> 
             context.startActivity(Intent.createChooser(send, shareTitle))
         },
     )
-    PvotMenu(
+    PvotTopBarMenu(
         entries =
             buildList {
                 if (!state.archived) {
