@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Privacy Policy — Notes
 
-_Effective 25 December 2026_
+_Effective 28 December 2026_
 
 Notes (package `org.prauga.notes`) is a note-taking app published by Saalim Quadri for PVOT-OSS.
 This policy explains what the app does with your data.
@@ -47,6 +47,11 @@ backup app.
 
 - When you export your notes, the app writes each one as a Markdown file into the folder you pick
   in Android's folder picker. When you import, it reads only the files you pick.
+
+- If you use the Veya assistant and turn Notes on in its Apps screen, Veya can ask Notes for the
+  notes that match what you say, on your device, to answer you, and can add notes for you. It is off
+  until you turn it on. While the app lock is on, Notes shares no notes with it. Archived and deleted
+  notes are never shared.
 
 Nothing is shared unless you choose to share it.
 

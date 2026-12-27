@@ -3,6 +3,7 @@
 
 [versions]
 pvotCloud = "0.1.0"
+veyaSdk = "1.0.0"
 agp = "9.5.2"
 coreKtx = "1.19.1"
 junit = "4.13.2"
@@ -23,6 +24,8 @@ androidxProfileInstaller = "1.4.1"
 uiautomator = "2.4.0"
 
 [libraries]
+veya-sdk = { group = "org.prauga.assistant", name = "assistant-sdk", version.ref = "veyaSdk" }
+veya-sdk-testing = { group = "org.prauga.assistant", name = "assistant-sdk-testing", version.ref = "veyaSdk" }
 pvot-cloud-sdk-agent = { group = "org.prauga.cloud", name = "sdk-agent", version.ref = "pvotCloud" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

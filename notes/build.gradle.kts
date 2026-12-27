@@ -42,6 +42,8 @@ dependencies {
     baselineProfile(project(":notes-baselineprofile"))
     implementation(libs.androidx.profileinstaller)
     implementation(libs.pvot.cloud.sdk.agent)
+    implementation(libs.veya.sdk)
+    testImplementation(libs.veya.sdk.testing)
     implementation(project(":core:data"))
     implementation(project(":core:ui"))
     implementation(libs.pvot.design.system)

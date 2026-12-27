@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 Saalim Quadri <danascape@gmail.com>
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string-array name="veya_note_words">
+        <item>notes</item>
+        <item>note</item>
+        <item>memos</item>
+    </string-array>
+    <string name="veya_add">Add a note</string>
+    <string-array name="veya_add_examples">
+        <item>add a note {text}</item>
+        <item>take a note {text}</item>
+        <item>note down {text}</item>
+        <item>make a note that {text}</item>
+        <item>add a note</item>
+    </string-array>
+    <string name="veya_add_question">What should it say?</string>
+    <string name="veya_added">Added the note.</string>
+    <string name="veya_undone">Moved the note to Recently deleted.</string>
+    <string name="veya_append">Add to a note</string>
+    <string-array name="veya_append_examples">
+        <item>add {text} to my {title} note</item>
+        <item>add {text} to the {title} note</item>
+        <item>write {text} in my {title} note</item>
+    </string-array>
+    <string name="veya_append_question">Which note?</string>
+    <string name="veya_appended">Added it to the note.</string>
+    <string name="veya_which_note">Which note do you mean?</string>
+    <string name="veya_no_such_note">There is no note with that title.</string>
+    <string name="veya_locked">Notes is locked. Open it to change a note.</string>
+</resources>

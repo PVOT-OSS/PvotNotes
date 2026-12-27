@@ -13,6 +13,7 @@ import android.database.sqlite.SQLiteException
 import android.graphics.drawable.Icon
 import kotlinx.coroutines.launch
 import org.prauga.notes.core.model.Component
+import org.prauga.notes.veya.offerToVeya
 import org.prauga.notes.core.ui.trash.TrashPolicy
 import timber.log.Timber
 
@@ -23,6 +24,7 @@ class NotesApplication : Application() {
         super.onCreate()
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
             Timber.plant(Timber.DebugTree())
+        offerToVeya(this, container)
         val newNote =
             ShortcutInfo.Builder(this, SHORTCUT_NEW_NOTE)
                 .setShortLabel(getString(R.string.new_note))

@@ -17,6 +17,7 @@ import com.prauga.pvot.applock.PvotAppLock
 import com.prauga.pvot.applock.PvotAppLockGate
 import com.prauga.pvot.designsystem.platform.PvotBaseActivity
 import com.prauga.pvot.designsystem.theme.PvotAppTheme
+import org.prauga.notes.veya.NotesAssistant
 
 class MainActivity : PvotBaseActivity() {
     private var request by mutableStateOf<NoteEditor?>(null)
@@ -59,6 +60,13 @@ class MainActivity : PvotBaseActivity() {
                     title = getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(),
                     text = getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
                 )
+            Intent.ACTION_VIEW ->
+                data
+                    ?.takeIf { it.scheme == NotesAssistant.SCHEME }
+                    ?.lastPathSegment
+                    ?.toLongOrNull()
+                    ?.takeIf { it > 0 }
+                    ?.let { NoteEditor(id = it) }
             else -> null
         }
 
