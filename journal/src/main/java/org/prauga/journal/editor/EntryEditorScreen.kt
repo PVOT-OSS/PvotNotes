@@ -25,19 +25,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +46,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.window.Dialog
@@ -64,14 +57,13 @@ import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotMenu
 import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.picker.PvotDatePickerDialog
+import com.prauga.pvot.designsystem.components.picker.PvotTimePickerDialog
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.io.File
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import org.prauga.journal.AttachmentImage
@@ -80,6 +72,7 @@ import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
 import org.prauga.notes.core.ui.StateContent
+import org.prauga.notes.core.ui.TagChip
 import org.prauga.notes.core.ui.markdown.MarkdownText
 
 @Composable
@@ -98,7 +91,8 @@ internal fun EntryEditorScreen(
     }
     val onEvent = viewModel::onEvent
     val loaded = (state as? UiState.Success)?.data
-    var viewing by remember { mutableStateOf<Attachment?>(null) }
+    var viewingUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val viewing = loaded?.attachments?.firstOrNull { it.uri == viewingUri }
     val scroll = rememberScrollState()
     PvotScreenScaffold(
         topBar = {
@@ -119,7 +113,7 @@ internal fun EntryEditorScreen(
                 state = current,
                 onEvent = onEvent,
                 fileOf = fileOf,
-                onViewPhoto = { viewing = it },
+                onViewPhoto = { viewingUri = it.uri },
                 modifier =
                     Modifier.fillMaxSize()
                         .imePadding()
@@ -134,12 +128,12 @@ internal fun EntryEditorScreen(
     }
     viewing?.let { photo ->
         Dialog(
-            onDismissRequest = { viewing = null },
+            onDismissRequest = { viewingUri = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Box(
                 Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim).clickable {
-                    viewing = null
+                    viewingUri = null
                 }
             ) {
                 AttachmentImage(
@@ -209,7 +203,7 @@ private fun EditorContent(
             if (uris.isNotEmpty()) onEvent(EntryEditorEvent.AddPhotos(uris))
         }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
-        MomentChips(state.moment, onEvent)
+        if (state.editing) MomentChips(state.moment, onEvent) else MomentLine(state.moment)
         if (state.editing) {
             val bodyFocus = remember { FocusRequester() }
             LaunchedEffect(Unit) { if (state.focusBody) bodyFocus.requestFocus() }
@@ -231,7 +225,11 @@ private fun EditorContent(
             )
         } else {
             Column(
-                Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {
+                Modifier.fillMaxWidth().clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.edit),
+                ) {
                     onEvent(EntryEditorEvent.SetEditing(true))
                 },
                 verticalArrangement = Arrangement.spacedBy(PvotSpacing.M),
@@ -308,43 +306,18 @@ private fun EditorContent(
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
         ) {
             state.categories.forEach { category ->
-                InputChip(
-                    selected = false,
-                    onClick = { onEvent(EntryEditorEvent.RemoveCategory(category)) },
-                    label = { Text("#$category") },
-                    trailingIcon = {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            stringResource(R.string.remove_tag, category),
-                            Modifier.size(AppDimens.IconS),
-                        )
-                    },
+                TagChip(
+                    name = category,
+                    onRemove =
+                        if (state.editing) {
+                            { onEvent(EntryEditorEvent.RemoveCategory(category)) }
+                        } else {
+                            null
+                        },
                 )
             }
         }
-        var newTag by rememberSaveable { mutableStateOf("") }
-        PlainTextField(
-            value = newTag,
-            onValueChange = { value ->
-                if (value.endsWith(',')) {
-                    onEvent(EntryEditorEvent.AddCategory(value.dropLast(1)))
-                    newTag = ""
-                } else {
-                    newTag = value
-                }
-            },
-            placeholder = stringResource(R.string.add_tag),
-            style = typography.bodyMedium.copy(color = colors.primary),
-            singleLine = true,
-            capitalization = KeyboardCapitalization.None,
-            imeAction = ImeAction.Done,
-            onImeAction = {
-                onEvent(EntryEditorEvent.AddCategory(newTag))
-                newTag = ""
-            },
-            modifier =
-                Modifier.widthIn(min = AppDimens.TagFieldMin).padding(vertical = PvotSpacing.XS),
-        )
+        if (state.editing) TagField(onEvent)
 
         state.lastModified?.let {
             val now = System.currentTimeMillis()
@@ -369,12 +342,25 @@ private fun EditorContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun MomentLine(moment: LocalDateTime) {
+    val locale = LocalConfiguration.current.locales[0]
+    Text(
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL, FormatStyle.SHORT)
+            .withLocale(locale)
+            .format(moment),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MomentChips(moment: LocalDateTime, onEvent: (EntryEditorEvent) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    var pickDate by remember { mutableStateOf(false) }
-    var pickTime by remember { mutableStateOf(false) }
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    var pickTime by rememberSaveable { mutableStateOf(false) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
         AssistChip(
             onClick = { pickDate = true },
@@ -403,67 +389,52 @@ private fun MomentChips(moment: LocalDateTime, onEvent: (EntryEditorEvent) -> Un
             },
         )
     }
-    if (pickDate) {
-        val picker =
-            rememberDatePickerState(
-                initialSelectedDateMillis =
-                    moment.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            )
-        DatePickerDialog(
-            onDismissRequest = { pickDate = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        picker.selectedDateMillis?.let {
-                            onEvent(
-                                EntryEditorEvent.SetDate(
-                                    Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                                )
-                            )
-                        }
-                        pickDate = false
-                    }
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        ) {
-            DatePicker(state = picker)
-        }
-    }
-    if (pickTime) {
-        val context = LocalContext.current
-        val picker =
-            rememberTimePickerState(
-                initialHour = moment.hour,
-                initialMinute = moment.minute,
-                is24Hour = android.text.format.DateFormat.is24HourFormat(context),
-            )
-        AlertDialog(
-            onDismissRequest = { pickTime = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onEvent(EntryEditorEvent.SetTime(LocalTime.of(picker.hour, picker.minute)))
-                        pickTime = false
-                    }
-                ) {
-                    Text(stringResource(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pickTime = false }) { Text(stringResource(R.string.cancel)) }
-            },
-            text = {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TimePicker(state = picker)
-                }
-            },
-        )
-    }
+    PvotDatePickerDialog(
+        visible = pickDate,
+        initial = moment.toLocalDate(),
+        onDismiss = { pickDate = false },
+        onConfirm = {
+            onEvent(EntryEditorEvent.SetDate(it))
+            pickDate = false
+        },
+        title = stringResource(R.string.entry_date),
+    )
+    PvotTimePickerDialog(
+        visible = pickTime,
+        initial = moment.toLocalTime(),
+        onDismiss = { pickTime = false },
+        onConfirm = {
+            onEvent(EntryEditorEvent.SetTime(it))
+            pickTime = false
+        },
+        title = stringResource(R.string.entry_time),
+    )
+}
+
+@Composable
+private fun TagField(onEvent: (EntryEditorEvent) -> Unit) {
+    var newTag by rememberSaveable { mutableStateOf("") }
+    PlainTextField(
+        value = newTag,
+        onValueChange = { value ->
+            if (value.endsWith(',')) {
+                onEvent(EntryEditorEvent.AddCategory(value.dropLast(1)))
+                newTag = ""
+            } else {
+                newTag = value
+            }
+        },
+        placeholder = stringResource(R.string.add_tag),
+        style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary),
+        singleLine = true,
+        capitalization = KeyboardCapitalization.None,
+        imeAction = ImeAction.Done,
+        onImeAction = {
+            onEvent(EntryEditorEvent.AddCategory(newTag))
+            newTag = ""
+        },
+        modifier = Modifier.widthIn(min = AppDimens.TagFieldMin).padding(vertical = PvotSpacing.XS),
+    )
 }
 
 private fun shareText(title: String, body: String): String =
