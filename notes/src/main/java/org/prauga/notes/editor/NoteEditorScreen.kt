@@ -25,13 +25,13 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,17 +45,23 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.UiState
+import com.prauga.pvot.designsystem.components.PvotMenu
+import com.prauga.pvot.designsystem.components.PvotMenuItem
+import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
 import com.prauga.pvot.designsystem.theme.PvotSpacing
+import java.time.Instant
+import kotlinx.coroutines.delay
 import org.prauga.notes.R
 import org.prauga.notes.core.model.EntryCollection
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.EntryColorRow
 import org.prauga.notes.core.ui.PlainTextField
+import org.prauga.notes.core.ui.StateContent
+import org.prauga.notes.core.ui.TagChip
 import org.prauga.notes.core.ui.markdown.MarkdownText
-import org.prauga.notes.core.ui.rememberTopBarCompact
 
 @Composable
 internal fun NoteEditorScreen(viewModel: NoteEditorViewModel, onClose: () -> Unit) {
@@ -67,92 +73,101 @@ internal fun NoteEditorScreen(viewModel: NoteEditorViewModel, onClose: () -> Uni
             }
         }
     }
-    when (val current = state) {
-        is UiState.Success -> NoteEditorScaffold(current.data, viewModel::onEvent, onClose)
-        UiState.Loading,
-        is UiState.Error -> Unit
+    val onEvent = viewModel::onEvent
+    val loaded = (state as? UiState.Success)?.data
+    val scroll = rememberScrollState()
+    PvotScreenScaffold(
+        topBar = {
+            PvotTopBar(title = "", onBack = onClose, compact = true) {
+                if (loaded != null) EditorActions(loaded, onEvent)
+            }
+        }
+    ) { padding ->
+        StateContent(
+            state = state,
+            padding = padding,
+            errorTitle = stringResource(R.string.open_error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(NoteEditorEvent.Retry) },
+            notFoundMessage = stringResource(R.string.note_deleted),
+        ) { current ->
+            EditorContent(
+                state = current,
+                onEvent = onEvent,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .imePadding()
+                        .verticalScroll(scroll)
+                        .padding(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding(),
+                        )
+                        .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
+            )
+        }
     }
 }
 
 @Composable
-private fun NoteEditorScaffold(
-    state: NoteEditorState,
-    onEvent: (NoteEditorEvent) -> Unit,
-    onClose: () -> Unit,
-) {
+private fun EditorActions(state: NoteEditorState, onEvent: (NoteEditorEvent) -> Unit) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.share)
-
-    val scroll = rememberScrollState()
-    val compact = rememberTopBarCompact(scroll)
-    PvotScreenScaffold(
-        topBar = {
-            PvotTopBar(title = "", onBack = onClose, compact = compact) {
-                PvotTopBarAction(
-                    icon =
-                        painterResource(
-                            if (state.editing) R.drawable.ic_check else R.drawable.ic_edit
-                        ),
-                    contentDescription =
-                        stringResource(if (state.editing) R.string.done else R.string.edit),
-                    onClick = { onEvent(NoteEditorEvent.SetEditing(!state.editing)) },
-                )
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_share),
-                    contentDescription = shareTitle,
-                    enabled = state.title.isNotBlank() || state.body.isNotBlank(),
-                    onClick = {
-                        val send =
-                            Intent(Intent.ACTION_SEND)
-                                .setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, shareText(state.title, state.body))
-                        if (state.title.isNotBlank())
-                            send.putExtra(Intent.EXTRA_SUBJECT, state.title)
-                        context.startActivity(Intent.createChooser(send, shareTitle))
-                    },
-                )
-                PvotTopBarAction(
-                    icon =
-                        painterResource(
-                            if (state.pinned) R.drawable.ic_push_pin
-                            else R.drawable.ic_push_pin_outline
-                        ),
-                    contentDescription =
-                        stringResource(if (state.pinned) R.string.unpin else R.string.pin),
-                    enabled = !state.archived,
-                    onClick = { onEvent(NoteEditorEvent.TogglePin) },
-                )
-                PvotTopBarAction(
-                    icon =
-                        painterResource(
-                            if (state.archived) R.drawable.ic_unarchive else R.drawable.ic_archive
-                        ),
-                    contentDescription =
-                        stringResource(if (state.archived) R.string.unarchive else R.string.archive),
-                    onClick = { onEvent(NoteEditorEvent.SetArchived(!state.archived)) },
-                )
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.delete),
-                    onClick = { onEvent(NoteEditorEvent.Delete) },
-                )
-            }
-        }
-    ) { padding ->
-        EditorContent(
-            state = state,
-            onEvent = onEvent,
-            modifier =
-                Modifier.fillMaxSize()
-                    .imePadding()
-                    .verticalScroll(scroll)
-                    .padding(
-                        top = padding.calculateTopPadding(),
-                        bottom = padding.calculateBottomPadding(),
+    PvotTopBarAction(
+        icon = painterResource(if (state.editing) R.drawable.ic_check else R.drawable.ic_edit),
+        contentDescription = stringResource(if (state.editing) R.string.done else R.string.edit),
+        onClick = { onEvent(NoteEditorEvent.SetEditing(!state.editing)) },
+    )
+    PvotTopBarAction(
+        icon = painterResource(R.drawable.ic_share),
+        contentDescription = shareTitle,
+        enabled = state.title.isNotBlank() || state.body.isNotBlank(),
+        onClick = {
+            val send =
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, shareText(state.title, state.body))
+            if (state.title.isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, state.title)
+            context.startActivity(Intent.createChooser(send, shareTitle))
+        },
+    )
+    PvotMenu(
+        entries =
+            buildList {
+                if (!state.archived) {
+                    add(
+                        PvotMenuItem(
+                            label =
+                                stringResource(if (state.pinned) R.string.unpin else R.string.pin),
+                            onClick = { onEvent(NoteEditorEvent.TogglePin) },
+                            icon =
+                                if (state.pinned) R.drawable.ic_push_pin
+                                else R.drawable.ic_push_pin_outline,
+                        )
                     )
-                    .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
-        )
-    }
+                }
+                add(
+                    PvotMenuItem(
+                        label =
+                            stringResource(
+                                if (state.archived) R.string.unarchive else R.string.archive
+                            ),
+                        onClick = { onEvent(NoteEditorEvent.SetArchived(!state.archived)) },
+                        icon =
+                            if (state.archived) R.drawable.ic_unarchive else R.drawable.ic_archive,
+                    )
+                )
+                add(PvotMenuSeparator)
+                add(
+                    PvotMenuItem(
+                        label = stringResource(R.string.delete),
+                        onClick = { onEvent(NoteEditorEvent.Delete) },
+                        icon = R.drawable.ic_delete,
+                        destructive = true,
+                    )
+                )
+            },
+        contentDescription = stringResource(R.string.more_options),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -202,6 +217,7 @@ private fun EditorContent(
                         .clickable(
                             interactionSource = null,
                             indication = null,
+                            onClickLabel = stringResource(R.string.edit),
                             onClick = startEditing,
                         )
                         .padding(bottom = AppDimens.BlockGap)
@@ -229,20 +245,29 @@ private fun EditorContent(
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.XS),
         ) {
             state.categories.forEach { category ->
-                InputChip(
-                    selected = false,
-                    onClick = { onEvent(NoteEditorEvent.RemoveCategory(category)) },
-                    label = { Text("#$category") },
-                    trailingIcon = {
-                        Icon(
-                            painterResource(R.drawable.ic_close),
-                            contentDescription = stringResource(R.string.remove_tag, category),
-                            modifier = Modifier.size(AppDimens.IconS),
-                        )
-                    },
+                TagChip(
+                    name = category,
+                    onRemove =
+                        if (state.editing) {
+                            { onEvent(NoteEditorEvent.RemoveCategory(category)) }
+                        } else {
+                            null
+                        },
                 )
             }
         }
+        if (state.editing) {
+            EditorMetadata(state, onEvent)
+        }
+        state.lastModified?.let { EditedLabel(it) }
+    }
+}
+
+@Composable
+private fun EditorMetadata(state: NoteEditorState, onEvent: (NoteEditorEvent) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Column {
         if (state.collections.size > 1) {
             CollectionPicker(
                 collections = state.collections,
@@ -279,28 +304,36 @@ private fun EditorContent(
             modifier =
                 Modifier.widthIn(min = AppDimens.TagFieldMin).padding(vertical = PvotSpacing.S),
         )
-        state.lastModified?.let {
-            Spacer(Modifier.height(PvotSpacing.S))
-            val now = System.currentTimeMillis()
-            Text(
-                text =
-                    if (now - it.toEpochMilli() < DateUtils.MINUTE_IN_MILLIS) {
-                        stringResource(R.string.edited_just_now)
-                    } else {
-                        stringResource(
-                            R.string.edited_at,
-                            DateUtils.getRelativeTimeSpanString(
-                                it.toEpochMilli(),
-                                now,
-                                DateUtils.MINUTE_IN_MILLIS,
-                            ),
-                        )
-                    },
-                style = typography.labelMedium,
-                color = colors.onSurfaceVariant,
-            )
-        }
     }
+}
+
+@Composable
+private fun EditedLabel(edited: Instant) {
+    val now by
+        produceState(System.currentTimeMillis()) {
+            while (true) {
+                delay(DateUtils.MINUTE_IN_MILLIS)
+                value = System.currentTimeMillis()
+            }
+        }
+    Spacer(Modifier.height(PvotSpacing.S))
+    Text(
+        text =
+            if (now - edited.toEpochMilli() < DateUtils.MINUTE_IN_MILLIS) {
+                stringResource(R.string.edited_just_now)
+            } else {
+                stringResource(
+                    R.string.edited_at,
+                    DateUtils.getRelativeTimeSpanString(
+                        edited.toEpochMilli(),
+                        now,
+                        DateUtils.MINUTE_IN_MILLIS,
+                    ),
+                )
+            },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

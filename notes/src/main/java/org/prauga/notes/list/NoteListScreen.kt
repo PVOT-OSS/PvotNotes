@@ -4,6 +4,7 @@
 package org.prauga.notes.list
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -42,21 +44,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.coreui.PvotErrorContent
-import com.prauga.pvot.coreui.PvotLoadingContent
+import com.prauga.pvot.coreui.PvotSectionHeader
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotBottomSheet
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotCardDefaults
+import com.prauga.pvot.designsystem.components.PvotMenu
+import com.prauga.pvot.designsystem.components.PvotMenuItem
+import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSearchField
 import com.prauga.pvot.designsystem.components.PvotSheetItem
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotFab
@@ -64,14 +73,16 @@ import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
 import com.prauga.pvot.designsystem.navigation.PvotTopBarAction
+import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import kotlinx.coroutines.flow.filterNotNull
 import org.prauga.notes.R
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
+import org.prauga.notes.core.ui.StateContent
 import org.prauga.notes.core.ui.entryContainerColor
 import org.prauga.notes.core.ui.markdown.MarkdownText
-import org.prauga.notes.core.ui.rememberTopBarCompact
+import org.prauga.notes.notice.NoteNotice
 
 @Composable
 internal fun NoteListScreen(
@@ -79,105 +90,151 @@ internal fun NoteListScreen(
     onOpenNote: (Long) -> Unit,
     onNewNote: (Long?) -> Unit,
     onOpenCollections: () -> Unit,
+    onOpenArchive: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val message = stringResource(R.string.note_moved_to_trash)
+    val trashedMessage = stringResource(R.string.note_moved_to_trash)
+    val archivedMessage = stringResource(R.string.note_archived)
+    val addedMessage = stringResource(R.string.note_added)
     val undo = stringResource(R.string.undo)
+    val open = stringResource(R.string.open)
     LaunchedEffect(viewModel) {
-        viewModel.trashedNote.filterNotNull().collect { id ->
-            viewModel.onEvent(NoteListEvent.TrashNoticeShown(id))
+        viewModel.notice.filterNotNull().collect { notice ->
+            viewModel.onEvent(NoteListEvent.NoticeShown(notice))
             val result =
                 snackbar.showSnackbar(
-                    message,
+                    when (notice) {
+                        is NoteNotice.Trashed -> trashedMessage
+                        is NoteNotice.Archived -> archivedMessage
+                    },
                     actionLabel = undo,
                     duration = SnackbarDuration.Short,
                 )
             if (result == SnackbarResult.ActionPerformed) {
-                viewModel.onEvent(NoteListEvent.UndoTrash(id))
+                viewModel.onEvent(NoteListEvent.Undo(notice))
             }
         }
     }
-    when (val current = state) {
-        UiState.Loading -> PvotLoadingContent()
-        is UiState.Error ->
-            PvotErrorContent(
-                title = stringResource(R.string.error_title),
-                message = stringResource(R.string.error_message),
-                onRetry = { viewModel.onEvent(NoteListEvent.Retry) },
-            )
-        is UiState.Success ->
-            NoteListScaffold(
-                current.data,
-                snackbar,
-                viewModel::onEvent,
-                onOpenNote,
-                onNewNote,
-                onOpenCollections,
-            )
+    LaunchedEffect(viewModel) {
+        viewModel.added.collect { id ->
+            val result =
+                snackbar.showSnackbar(
+                    addedMessage,
+                    actionLabel = open,
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) onOpenNote(id)
+        }
     }
-}
-
-@Composable
-private fun NoteListScaffold(
-    state: NoteListState,
-    snackbar: SnackbarHostState,
-    onEvent: (NoteListEvent) -> Unit,
-    onOpenNote: (Long) -> Unit,
-    onNewNote: (Long?) -> Unit,
-    onOpenCollections: () -> Unit,
-) {
-    BackHandler(enabled = state.searching) { onEvent(NoteListEvent.SetSearching(false)) }
-    var sorting by remember { mutableStateOf(false) }
-    if (sorting) SortSheet(state.sort, onEvent) { sorting = false }
+    val loaded = (state as? UiState.Success)?.data
+    val onEvent = viewModel::onEvent
+    BackHandler(enabled = loaded?.searching == true) { onEvent(NoteListEvent.SetSearching(false)) }
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    if (sorting && loaded != null) SortSheet(loaded.sort, onEvent) { sorting = false }
     val gridState = rememberLazyStaggeredGridState()
-    val compact = rememberTopBarCompact(gridState)
+    val compact = rememberPvotTopBarCompact(gridState)
 
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(title = stringResource(R.string.app_name), compact = compact) {
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_folder),
-                    contentDescription = stringResource(R.string.collections),
-                    onClick = onOpenCollections,
-                )
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_search),
-                    contentDescription = stringResource(R.string.search),
-                    onClick = { onEvent(NoteListEvent.SetSearching(!state.searching)) },
-                )
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_sort),
-                    contentDescription = stringResource(R.string.sort),
-                    onClick = { sorting = true },
-                )
-                PvotTopBarAction(
-                    icon =
-                        painterResource(
-                            if (state.layout == NoteLayout.GRID) R.drawable.ic_view_list
-                            else R.drawable.ic_grid_view
-                        ),
-                    contentDescription =
-                        stringResource(
-                            if (state.layout == NoteLayout.GRID) R.string.show_as_list
-                            else R.string.show_as_grid
-                        ),
-                    onClick = { onEvent(NoteListEvent.ToggleLayout) },
-                )
+                if (loaded != null) {
+                    NoteListActions(
+                        state = loaded,
+                        onEvent = onEvent,
+                        onSort = { sorting = true },
+                        onOpenCollections = onOpenCollections,
+                        onOpenArchive = onOpenArchive,
+                        onOpenTrash = onOpenTrash,
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
             }
         },
         snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(
                 icon = painterResource(R.drawable.ic_add),
-                onClick = { onNewNote(state.selectedCollection) },
+                onClick = { onNewNote(loaded?.selectedCollection) },
                 contentDescription = stringResource(R.string.new_note),
                 text = stringResource(R.string.new_note),
             )
         },
     ) { padding ->
-        NoteListContent(state, gridState, padding, onEvent, onOpenNote)
+        StateContent(
+            state = state,
+            padding = padding,
+            errorTitle = stringResource(R.string.error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(NoteListEvent.Retry) },
+        ) { current ->
+            NoteListContent(current, gridState, padding, onEvent, onOpenNote)
+        }
     }
+}
+
+@Composable
+private fun NoteListActions(
+    state: NoteListState,
+    onEvent: (NoteListEvent) -> Unit,
+    onSort: () -> Unit,
+    onOpenCollections: () -> Unit,
+    onOpenArchive: () -> Unit,
+    onOpenTrash: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    PvotTopBarAction(
+        icon = painterResource(if (state.searching) R.drawable.ic_close else R.drawable.ic_search),
+        contentDescription =
+            stringResource(if (state.searching) R.string.close_search else R.string.search),
+        onClick = { onEvent(NoteListEvent.SetSearching(!state.searching)) },
+    )
+    PvotTopBarAction(
+        icon = painterResource(R.drawable.ic_folder),
+        contentDescription = stringResource(R.string.collections),
+        onClick = onOpenCollections,
+    )
+    PvotMenu(
+        entries =
+            listOf(
+                PvotMenuItem(
+                    label = stringResource(R.string.sort),
+                    onClick = onSort,
+                    icon = R.drawable.ic_sort,
+                ),
+                PvotMenuItem(
+                    label =
+                        stringResource(
+                            if (state.layout == NoteLayout.GRID) R.string.show_as_list
+                            else R.string.show_as_grid
+                        ),
+                    onClick = { onEvent(NoteListEvent.ToggleLayout) },
+                    icon =
+                        if (state.layout == NoteLayout.GRID) R.drawable.ic_view_list
+                        else R.drawable.ic_grid_view,
+                ),
+                PvotMenuSeparator,
+                PvotMenuItem(
+                    label = stringResource(R.string.archive),
+                    onClick = onOpenArchive,
+                    icon = R.drawable.ic_archive,
+                ),
+                PvotMenuItem(
+                    label = stringResource(R.string.recently_deleted),
+                    onClick = onOpenTrash,
+                    icon = R.drawable.ic_delete,
+                ),
+                PvotMenuSeparator,
+                PvotMenuItem(
+                    label = stringResource(R.string.settings),
+                    onClick = onOpenSettings,
+                    icon = R.drawable.ic_settings,
+                ),
+            ),
+        contentDescription = stringResource(R.string.more_options),
+    )
 }
 
 @Composable
@@ -208,12 +265,19 @@ private fun NoteListContent(
         if (state.searching) {
             item(span = StaggeredGridItemSpan.FullLine) {
                 val focusRequester = remember { FocusRequester() }
-                LaunchedEffect(Unit) { focusRequester.requestFocus() }
-                PvotTextField(
-                    value = state.query,
-                    onValueChange = { onEvent(NoteListEvent.SetQuery(it)) },
+                var focused by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    if (!focused) {
+                        focusRequester.requestFocus()
+                        focused = true
+                    }
+                }
+                val keyboard = LocalSoftwareKeyboardController.current
+                PvotSearchField(
+                    query = state.query,
+                    onQueryChange = { onEvent(NoteListEvent.SetQuery(it)) },
                     placeholder = stringResource(R.string.search_notes),
-                    singleLine = true,
+                    onSearch = { keyboard?.hide() },
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
             }
@@ -299,9 +363,24 @@ private fun NoteListContent(
                 )
             }
         }
-        items(state.notes, key = { it.id }) { note ->
-            NoteCard(note, onClick = { onOpenNote(note.id) })
-        }
+        val (pinned, others) = state.notes.partition { it.pinned }
+        val sectioned = pinned.isNotEmpty() && others.isNotEmpty()
+        if (sectioned) sectionHeader(R.string.pinned_section)
+        items(pinned, key = { it.id }) { note -> NoteCard(note, onClick = { onOpenNote(note.id) }) }
+        if (sectioned) sectionHeader(R.string.others_section)
+        items(others, key = { it.id }) { note -> NoteCard(note, onClick = { onOpenNote(note.id) }) }
+    }
+}
+
+private fun LazyStaggeredGridScope.sectionHeader(@StringRes title: Int) {
+    item(key = title, span = StaggeredGridItemSpan.FullLine) {
+        PvotSectionHeader(
+            title = stringResource(title),
+            modifier =
+                Modifier.padding(horizontal = PvotSpacing.S)
+                    .padding(top = PvotSpacing.S)
+                    .semantics { heading() },
+        )
     }
 }
 
@@ -403,6 +482,7 @@ private fun SortSheet(current: NoteSort, onEvent: (NoteListEvent) -> Unit, onDis
         NoteSort.entries.forEach { sort ->
             PvotSheetItem(
                 title = stringResource(sort.label),
+                modifier = Modifier.semantics { selected = sort == current },
                 icon =
                     if (sort == current) {
                         { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }

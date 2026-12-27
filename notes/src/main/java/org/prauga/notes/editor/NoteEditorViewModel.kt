@@ -3,6 +3,7 @@
 
 package org.prauga.notes.editor
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,9 +15,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -28,23 +29,30 @@ import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.model.EntryCollection
+import org.prauga.notes.core.model.EntryNotFoundException
 import org.prauga.notes.core.ui.markdown.MarkdownParser
-import org.prauga.notes.trash.RecentlyTrashed
+import org.prauga.notes.notice.NoteNotice
+import org.prauga.notes.notice.NoteNotices
+import timber.log.Timber
 
 @OptIn(FlowPreview::class)
 internal class NoteEditorViewModel(
     private val repository: EntryRepository,
-    key: NoteEditor,
-    defaultCollectionName: String,
+    private val key: NoteEditor,
+    private val defaultCollectionName: String,
     private val applicationScope: CoroutineScope,
-    private val recentlyTrashed: RecentlyTrashed,
+    private val notices: NoteNotices,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val form = MutableStateFlow<NoteEditorState?>(null)
+    private val loadFailure = MutableStateFlow<Throwable?>(null)
     val state: StateFlow<UiState<NoteEditorState>> =
-        form
-            .map<NoteEditorState?, UiState<NoteEditorState>> { current ->
-                current?.let { UiState.Success(it) } ?: UiState.Loading
+        combine(form, loadFailure) { current, failure ->
+                when {
+                    current != null -> UiState.Success(current)
+                    failure != null -> UiState.Error(failure.message.orEmpty(), failure)
+                    else -> UiState.Loading
+                }
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
@@ -59,15 +67,31 @@ internal class NoteEditorViewModel(
     private var revised = false
 
     init {
+        load()
+        viewModelScope.launch {
+            repository.observeCollections().collect { list ->
+                collections = list
+                form.update { it?.copy(collections = list) }
+            }
+        }
+        viewModelScope.launch { edits.receiveAsFlow().debounce(SAVE_DELAY_MS).collect { save() } }
+    }
+
+    private fun load() {
+        loadFailure.value = null
         viewModelScope.launch {
             val loaded =
-                (savedId(key)?.let { repository.getEntry(it) })
-                    ?: repository
-                        .newEntry(
-                            Component.VJOURNAL,
-                            initialCollection(key.collectionId, defaultCollectionName),
-                        )
-                        .copy(summary = key.title, description = key.text)
+                try {
+                    open()
+                } catch (e: SQLiteException) {
+                    Timber.e(e, "Couldn't open note %d", key.id)
+                    loadFailure.value = e
+                    return@launch
+                }
+            if (loaded == null) {
+                loadFailure.value = EntryNotFoundException(key.id)
+                return@launch
+            }
             entry = loaded
             form.value =
                 NoteEditorState(
@@ -86,13 +110,18 @@ internal class NoteEditorViewModel(
                 )
             if (loaded.id == 0L && !loaded.isBlank()) edits.send(Unit)
         }
-        viewModelScope.launch {
-            repository.observeCollections().collect { list ->
-                collections = list
-                form.update { it?.copy(collections = list) }
-            }
-        }
-        viewModelScope.launch { edits.receiveAsFlow().debounce(SAVE_DELAY_MS).collect { save() } }
+    }
+
+    /** The note to edit: the stored one, a new one, or null when the stored one is gone. */
+    private suspend fun open(): Entry? {
+        val id = savedId(key)
+        if (id != null) return repository.getEntry(id)?.takeIf { it.deletedAt == null }
+        return repository
+            .newEntry(
+                Component.VJOURNAL,
+                initialCollection(key.collectionId, defaultCollectionName),
+            )
+            .copy(summary = key.title, description = key.text)
     }
 
     private fun setTitle(title: String) = edit { it.copy(title = title) }
@@ -135,7 +164,7 @@ internal class NoteEditorViewModel(
                 val id = if (base != null && state != null) persist(base, state) else 0L
                 if (id != 0L) {
                     repository.moveToTrash(id)
-                    recentlyTrashed.trashed(id)
+                    notices.post(NoteNotice.Trashed(id))
                 }
             }
         }
@@ -145,7 +174,12 @@ internal class NoteEditorViewModel(
     // Archiving leaves the note, like deleting does; the list shows it again once unarchived.
     private fun setArchived(archived: Boolean) {
         edit { it.copy(archived = archived, pinned = it.pinned && !archived) }
-        if (archived) closed.trySend(NoteEditorEffect.Closed)
+        if (!archived) return
+        applicationScope.launch {
+            save()
+            entry?.id?.takeIf { it != 0L }?.let { notices.post(NoteNotice.Archived(it)) }
+        }
+        closed.trySend(NoteEditorEffect.Closed)
     }
 
     fun onEvent(event: NoteEditorEvent) {
@@ -161,6 +195,7 @@ internal class NoteEditorViewModel(
             NoteEditorEvent.TogglePin -> edit { it.copy(pinned = !it.pinned) }
             is NoteEditorEvent.SetArchived -> setArchived(event.archived)
             NoteEditorEvent.Delete -> delete()
+            NoteEditorEvent.Retry -> if (form.value == null) load()
         }
     }
 
@@ -193,7 +228,8 @@ internal class NoteEditorViewModel(
         val flagsOnly = updated == base.copy(pinned = updated.pinned, archived = updated.archived)
         if (updated.id != 0L && flagsOnly) {
             if (updated.pinned != base.pinned) repository.setPinned(updated.id, updated.pinned)
-            if (updated.archived != base.archived) repository.setArchived(updated.id, updated.archived)
+            if (updated.archived != base.archived)
+                repository.setArchived(updated.id, updated.archived)
             return updated.id
         }
         val id = repository.save(updated, newRevision = !revised)

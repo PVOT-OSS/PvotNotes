@@ -20,7 +20,6 @@
     <string name="title">Title</string>
     <string name="note">Note</string>
     <string name="add_tag">Add tag</string>
-    <string name="remove_tag">Remove tag %1$s</string>
     <string name="edited_just_now">Edited just now</string>
     <string name="edited_at">Edited %1$s</string>
     <string name="edit">Edit</string>
@@ -59,6 +58,15 @@
     <string name="import_markdown">Import Markdown files</string>
     <string name="import_markdown_summary">Add .md or .txt files as new notes</string>
     <string name="export_failed">Couldn\'t save notes in that folder</string>
+    <string name="import_failed">Couldn\'t read any notes from those files</string>
+    <plurals name="imported_some_unreadable">
+        <item quantity="one">Imported notes from %1$d of %2$d file</item>
+        <item quantity="other">Imported notes from %1$d of %2$d files</item>
+    </plurals>
+    <string name="exporting">Exporting…</string>
+    <string name="importing">Importing…</string>
+    <string name="markdown_files">Markdown files</string>
+    <string name="privacy">Privacy</string>
     <plurals name="exported">
         <item quantity="one">Exported %d note</item>
         <item quantity="other">Exported %d notes</item>
@@ -67,9 +75,15 @@
         <item quantity="one">Imported %d note</item>
         <item quantity="other">Imported %d notes</item>
     </plurals>
+    <string name="no_archived_notes">No archived notes</string>
     <string name="archive_empty">Archived notes stay here, out of your list, until you unarchive them.</string>
     <string name="cancel">Cancel</string>
     <string name="note_moved_to_trash">Note moved to Recently deleted</string>
+    <string name="note_archived">Note archived</string>
+    <string name="note_unarchived">Note unarchived</string>
+    <string name="note_restored">Note restored</string>
+    <string name="note_deleted">This note was deleted</string>
+    <string name="open_error_title">Couldn\'t open this note</string>
     <string name="undo">Undo</string>
     <string name="recently_deleted">Recently deleted</string>
     <string name="trash_explanation">Deleted notes stay here for 30 days, then they are deleted forever.</string>
@@ -87,4 +101,11 @@
         <item quantity="other">%d days left</item>
     </plurals>
     <string name="untitled_note">Untitled note</string>
+    <string name="note_added">Note added</string>
+    <string name="open">Open</string>
+    <string name="close_search">Close search</string>
+    <string name="more_options">More options</string>
+    <string name="settings">Settings</string>
+    <string name="pinned_section">Pinned</string>
+    <string name="others_section">Others</string>
 </resources>

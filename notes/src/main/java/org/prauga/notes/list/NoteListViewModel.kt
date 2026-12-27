@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prauga.pvot.coreui.UiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,16 +25,20 @@ import org.prauga.notes.NotesPreferences
 import org.prauga.notes.core.data.EntryFilter
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Component
-import org.prauga.notes.trash.RecentlyTrashed
+import org.prauga.notes.notice.NoteNotice
+import org.prauga.notes.notice.NoteNotices
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class NoteListViewModel(
     private val repository: EntryRepository,
     private val preferences: NotesPreferences,
     private val defaultCollectionName: String,
-    private val recentlyTrashed: RecentlyTrashed,
+    private val notices: NoteNotices,
 ) : ViewModel() {
-    val trashedNote: StateFlow<Long?> = recentlyTrashed.noteId
+    val notice: StateFlow<NoteNotice?> = notices.latest
+
+    private val addedNotes = Channel<Long>(Channel.BUFFERED)
+    val added: Flow<Long> = addedNotes.receiveAsFlow()
 
     private val controls = MutableStateFlow(ListControls())
     private val attempt = MutableStateFlow(0)
@@ -74,8 +81,8 @@ internal class NoteListViewModel(
                 viewModelScope.launch { preferences.setSort(event.sort) }
             }
             NoteListEvent.Retry -> attempt.update { it + 1 }
-            is NoteListEvent.UndoTrash -> viewModelScope.launch { repository.restore(event.id) }
-            is NoteListEvent.TrashNoticeShown -> recentlyTrashed.handled(event.id)
+            is NoteListEvent.Undo -> undo(event.notice)
+            is NoteListEvent.NoticeShown -> notices.handled(event.notice)
         }
     }
 
@@ -130,9 +137,20 @@ internal class NoteListViewModel(
         viewModelScope.launch {
             val selected = (state.value as? UiState.Success)?.data?.selectedCollection
             val collectionId = selected ?: repository.defaultCollection(defaultCollectionName).id
-            repository.save(
-                repository.newEntry(Component.VJOURNAL, collectionId).copy(summary = title)
-            )
+            val id =
+                repository.save(
+                    repository.newEntry(Component.VJOURNAL, collectionId).copy(summary = title)
+                )
+            addedNotes.send(id)
+        }
+    }
+
+    private fun undo(notice: NoteNotice) {
+        viewModelScope.launch {
+            when (notice) {
+                is NoteNotice.Trashed -> repository.restore(notice.id)
+                is NoteNotice.Archived -> repository.setArchived(notice.id, false)
+            }
         }
     }
 

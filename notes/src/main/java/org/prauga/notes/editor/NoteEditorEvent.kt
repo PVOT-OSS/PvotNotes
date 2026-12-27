@@ -25,4 +25,6 @@ internal sealed interface NoteEditorEvent {
     data class SetArchived(val archived: Boolean) : NoteEditorEvent
 
     data object Delete : NoteEditorEvent
+
+    data object Retry : NoteEditorEvent
 }

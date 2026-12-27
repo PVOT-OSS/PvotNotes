@@ -23,6 +23,8 @@ import org.prauga.notes.editor.NoteEditorScreen
 import org.prauga.notes.editor.NoteEditorViewModel
 import org.prauga.notes.list.NoteListScreen
 import org.prauga.notes.list.NoteListViewModel
+import org.prauga.notes.settings.SettingsScreen
+import org.prauga.notes.settings.SettingsViewModel
 import org.prauga.notes.trash.TrashScreen
 import org.prauga.notes.trash.TrashViewModel
 
@@ -41,6 +43,8 @@ internal data class NoteEditor(
 @Serializable internal data object Trash : NavKey
 
 @Serializable internal data object Archive : NavKey
+
+@Serializable internal data object Settings : NavKey
 
 @Composable
 internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit) {
@@ -73,32 +77,39 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                                     repository,
                                     container.preferences,
                                     container.defaultCollectionName,
-                                    container.recentlyTrashed,
+                                    container.notices,
                                 )
                             },
                         onOpenNote = { backStack.add(NoteEditor(id = it)) },
                         onNewNote = { backStack.add(NoteEditor(collectionId = it ?: 0)) },
                         onOpenCollections = { backStack.add(Collections) },
+                        onOpenArchive = { backStack.add(Archive) },
+                        onOpenTrash = { backStack.add(Trash) },
+                        onOpenSettings = { backStack.add(Settings) },
                     )
                 }
                 entry<Collections> {
                     CollectionsScreen(
+                        viewModel = viewModel { CollectionsViewModel(repository) },
+                        onBack = { backStack.removeLastOrNull() },
+                    )
+                }
+                entry<Settings> {
+                    SettingsScreen(
                         viewModel =
                             viewModel {
-                                CollectionsViewModel(
+                                SettingsViewModel(
                                     repository,
                                     container.transfer,
                                     container.defaultCollectionName,
                                 )
                             },
                         onBack = { backStack.removeLastOrNull() },
-                        onOpenTrash = { backStack.add(Trash) },
-                        onOpenArchive = { backStack.add(Archive) },
                     )
                 }
                 entry<Archive> {
                     ArchiveScreen(
-                        viewModel = viewModel { ArchiveViewModel(repository) },
+                        viewModel = viewModel { ArchiveViewModel(repository, container.notices) },
                         onBack = { backStack.removeLastOrNull() },
                         onOpenNote = { backStack.add(NoteEditor(id = it)) },
                     )
@@ -118,7 +129,7 @@ internal fun NotesNavigation(request: NoteEditor?, onRequestHandled: () -> Unit)
                                     key,
                                     container.defaultCollectionName,
                                     container.applicationScope,
-                                    container.recentlyTrashed,
+                                    container.notices,
                                     createSavedStateHandle(),
                                 )
                             },

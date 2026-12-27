@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -21,13 +25,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.coreui.PvotErrorContent
-import com.prauga.pvot.coreui.PvotLoadingContent
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotDialog
 import com.prauga.pvot.designsystem.components.PvotDialogAction
 import com.prauga.pvot.designsystem.components.PvotDialogActionStyle
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
 import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
@@ -37,31 +40,22 @@ import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
 import org.prauga.notes.R
-import org.prauga.notes.displayTitle
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
+import org.prauga.notes.core.ui.StateContent
+import org.prauga.notes.displayTitle
 
 @Composable
 internal fun TrashScreen(viewModel: TrashViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    when (val current = state) {
-        UiState.Loading -> PvotLoadingContent()
-        is UiState.Error ->
-            PvotErrorContent(
-                title = stringResource(R.string.error_title),
-                message = stringResource(R.string.error_message),
-                onRetry = { viewModel.onEvent(TrashEvent.Retry) },
-            )
-        is UiState.Success -> TrashContent(current.data, viewModel::onEvent, onBack)
-    }
-}
-
-@Composable
-private fun TrashContent(notes: List<Entry>, onEvent: (TrashEvent) -> Unit, onBack: () -> Unit) {
-    var chosen by remember { mutableStateOf<Entry?>(null) }
-    var confirmEmpty by remember { mutableStateOf(false) }
+    val onEvent = viewModel::onEvent
+    val snackbar = remember { SnackbarHostState() }
+    val restored = stringResource(R.string.note_restored)
+    LaunchedEffect(viewModel) { viewModel.restored.collect { snackbar.showSnackbar(restored) } }
+    var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
+    var confirmEmpty by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val now = remember { Instant.now() }
+    val notes = (state as? UiState.Success)?.data.orEmpty()
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(
@@ -77,45 +71,70 @@ private fun TrashContent(notes: List<Entry>, onEvent: (TrashEvent) -> Unit, onBa
                     )
                 }
             }
-        }
+        },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = PvotSpacing.L,
-                    end = PvotSpacing.L,
-                    top = padding.calculateTopPadding() + PvotSpacing.S,
-                    bottom = padding.calculateBottomPadding() + PvotSpacing.L,
-                ),
-        ) {
+        StateContent(
+            state = state,
+            padding = padding,
+            errorTitle = stringResource(R.string.error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(TrashEvent.Retry) },
+        ) { current ->
+            TrashContent(current, listState, padding, onEvent) { chosen = it.id }
+        }
+    }
+    notes.firstOrNull { it.id == chosen }?.let { note ->
+        NoteActions(note, onEvent) { chosen = null }
+    }
+    if (confirmEmpty) EmptyTrashDialog(notes.size, onEvent) { confirmEmpty = false }
+}
+
+@Composable
+private fun TrashContent(
+    notes: List<Entry>,
+    listState: LazyListState,
+    padding: PaddingValues,
+    onEvent: (TrashEvent) -> Unit,
+    onChoose: (Entry) -> Unit,
+) {
+    val now = remember { Instant.now() }
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                start = PvotSpacing.L,
+                end = PvotSpacing.L,
+                top = padding.calculateTopPadding() + PvotSpacing.S,
+                bottom = padding.calculateBottomPadding() + PvotSpacing.L,
+            ),
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.trash_explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
+            )
+        }
+        if (notes.isEmpty()) {
             item {
-                Text(
-                    text = stringResource(R.string.trash_explanation),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = PvotSpacing.L, vertical = PvotSpacing.S),
+                PvotEmptyContent(
+                    message = stringResource(R.string.no_deleted_notes),
+                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
                 )
             }
-            if (notes.isEmpty()) {
-                item {
-                    PvotEmptyContent(
-                        message = stringResource(R.string.no_deleted_notes),
-                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
-                    )
-                }
-            } else {
-                item {
-                    PvotListGroup {
-                        notes.forEach { note -> item { DeletedNoteRow(note, now, onEvent) { chosen = note } } }
+        } else {
+            item {
+                PvotListGroup {
+                    notes.forEach { note ->
+                        item { DeletedNoteRow(note, now, onEvent) { onChoose(note) } }
                     }
                 }
             }
         }
     }
-    chosen?.let { note -> NoteActions(note, onEvent) { chosen = null } }
-    if (confirmEmpty) EmptyTrashDialog(notes.size, onEvent) { confirmEmpty = false }
 }
 
 @Composable

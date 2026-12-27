@@ -3,6 +3,8 @@
 
 package org.prauga.notes.list
 
+import org.prauga.notes.notice.NoteNotice
+
 internal sealed interface NoteListEvent {
     data class QuickAdd(val text: String) : NoteListEvent
 
@@ -20,7 +22,7 @@ internal sealed interface NoteListEvent {
 
     data object Retry : NoteListEvent
 
-    data class UndoTrash(val id: Long) : NoteListEvent
+    data class Undo(val notice: NoteNotice) : NoteListEvent
 
-    data class TrashNoticeShown(val id: Long) : NoteListEvent
+    data class NoticeShown(val notice: NoteNotice) : NoteListEvent
 }
