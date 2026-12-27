@@ -5,6 +5,7 @@ package org.prauga.notes.archive
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -120,7 +121,7 @@ private fun ArchiveContent(
             item {
                 PvotEmptyContent(
                     message = stringResource(R.string.no_archived_notes),
-                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                    modifier = Modifier.fillMaxWidth().padding(top = AppDimens.EmptyStateTop),
                 )
             }
         } else {

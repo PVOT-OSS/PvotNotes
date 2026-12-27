@@ -256,12 +256,12 @@ private fun FeedContent(
                         message = stringResource(R.string.no_entries_on_day),
                         actionLabel = stringResource(R.string.show_all_days),
                         onAction = { onEvent(FeedEvent.ClearDay) },
-                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                        modifier = Modifier.fillMaxWidth().padding(top = AppDimens.EmptyStateTop),
                     )
                 } else {
                     PvotEmptyContent(
                         message = stringResource(R.string.no_entries),
-                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                        modifier = Modifier.fillMaxWidth().padding(top = AppDimens.EmptyStateTop),
                     )
                 }
             }

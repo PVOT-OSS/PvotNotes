@@ -25,8 +25,8 @@ object AppDimens {
     val Swatch: Dp = 32.dp
     val TagHeight: Dp = 32.dp
     val TouchTarget: Dp = 48.dp
-    val EmptyStateTop: Dp = 48.dp
     val Thumbnail: Dp = 88.dp
+    val EmptyStateTop: Dp = 96.dp
     val FabClearance: Dp = 96.dp
     val PhotoTile: Dp = 104.dp
     val TagFieldMin: Dp = 120.dp

@@ -5,6 +5,7 @@ package org.prauga.notes.core.ui.trash
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -128,7 +129,7 @@ private fun TrashContent(
             item {
                 PvotEmptyContent(
                     message = stringResource(texts.empty),
-                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                    modifier = Modifier.fillMaxWidth().padding(top = AppDimens.EmptyStateTop),
                 )
             }
         } else {

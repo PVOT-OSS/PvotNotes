@@ -201,7 +201,7 @@ private fun TaskListContent(
             item {
                 PvotEmptyContent(
                     message = stringResource(R.string.no_reminders),
-                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                    modifier = Modifier.fillMaxWidth().padding(top = AppDimens.EmptyStateTop),
                 )
             }
         }

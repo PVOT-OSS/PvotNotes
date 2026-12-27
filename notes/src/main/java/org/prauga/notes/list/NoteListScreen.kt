@@ -359,7 +359,7 @@ private fun NoteListContent(
                                 else -> R.string.no_notes
                             }
                         ),
-                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                    modifier = Modifier.fillMaxWidth().padding(top = AppDimens.EmptyStateTop),
                 )
             }
         }
