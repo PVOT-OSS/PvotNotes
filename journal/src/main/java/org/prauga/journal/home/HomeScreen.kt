@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -190,10 +191,19 @@ private fun InsightsCard(insights: JournalInsights, numbers: NumberFormat) {
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
-                Stat(words, stringResource(R.string.stat_words), Modifier.weight(1f))
-                Stat(entries, stringResource(R.string.stat_entries), Modifier.weight(1f))
-                Stat(days, stringResource(R.string.stat_days), Modifier.weight(1f))
+            val stats =
+                listOf(
+                    words to stringResource(R.string.stat_words),
+                    entries to stringResource(R.string.stat_entries),
+                    days to stringResource(R.string.stat_days),
+                )
+            // Three columns break the labels mid-word at large text sizes, so there they stack.
+            if (LocalDensity.current.fontScale < LARGE_FONT_SCALE) {
+                Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.M)) {
+                    stats.forEach { (value, label) -> Stat(value, label, Modifier.weight(1f)) }
+                }
+            } else {
+                stats.forEach { (value, label) -> Stat(value, label, Modifier.fillMaxWidth()) }
             }
         }
     }
@@ -272,3 +282,5 @@ private fun Chevron() {
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
+private const val LARGE_FONT_SCALE = 1.3f
