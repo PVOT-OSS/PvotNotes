@@ -31,4 +31,6 @@ internal sealed interface TaskEditorEvent {
     data class RemoveSubtask(val id: Long) : TaskEditorEvent
 
     data object Delete : TaskEditorEvent
+
+    data object Retry : TaskEditorEvent
 }

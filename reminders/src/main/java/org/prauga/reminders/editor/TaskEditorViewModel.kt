@@ -3,6 +3,7 @@
 
 package org.prauga.reminders.editor
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,10 +19,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,23 +33,29 @@ import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Alarm
 import org.prauga.notes.core.model.Component
 import org.prauga.notes.core.model.Entry
+import org.prauga.notes.core.model.EntryNotFoundException
 import org.prauga.notes.core.model.EntryTime
 import org.prauga.reminders.TaskEditor
 import org.prauga.reminders.list.Priority
+import timber.log.Timber
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 internal class TaskEditorViewModel(
     private val repository: EntryRepository,
-    key: TaskEditor,
-    defaultCollectionName: String,
+    private val key: TaskEditor,
+    private val defaultCollectionName: String,
     private val applicationScope: CoroutineScope,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val form = MutableStateFlow<TaskEditorState?>(null)
+    private val loadFailure = MutableStateFlow<Throwable?>(null)
     val state: StateFlow<UiState<TaskEditorState>> =
-        form
-            .map<TaskEditorState?, UiState<TaskEditorState>> { current ->
-                current?.let { UiState.Success(it) } ?: UiState.Loading
+        combine(form, loadFailure) { current, failure ->
+                when {
+                    current != null -> UiState.Success(current)
+                    failure != null -> UiState.Error(failure.message.orEmpty(), failure)
+                    else -> UiState.Loading
+                }
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
@@ -63,15 +70,30 @@ internal class TaskEditorViewModel(
     private var revised = false
 
     init {
+        load()
+        viewModelScope.launch {
+            uid.filterNotNull()
+                .flatMapLatest { repository.observeChildren(it) }
+                .collect { children -> form.update { it?.copy(subtasks = children) } }
+        }
+        viewModelScope.launch { edits.receiveAsFlow().debounce(SAVE_DELAY_MS).collect { save() } }
+    }
+
+    private fun load() {
+        loadFailure.value = null
         viewModelScope.launch {
             val loaded =
-                (savedId(key)?.let { repository.getEntry(it) })
-                    ?: repository
-                        .newEntry(
-                            Component.VTODO,
-                            repository.defaultCollection(defaultCollectionName).id,
-                        )
-                        .copy(summary = key.title, description = key.text)
+                try {
+                    open()
+                } catch (e: SQLiteException) {
+                    Timber.e(e, "Couldn't open task %d", key.id)
+                    loadFailure.value = e
+                    return@launch
+                }
+            if (loaded == null) {
+                loadFailure.value = EntryNotFoundException(savedId(key) ?: key.id)
+                return@launch
+            }
             entry = loaded
             form.value =
                 TaskEditorState(
@@ -88,12 +110,14 @@ internal class TaskEditorViewModel(
             uid.value = loaded.uid
             if (loaded.id == 0L && !loaded.isBlank()) edits.send(Unit)
         }
-        viewModelScope.launch {
-            uid.filterNotNull()
-                .flatMapLatest { repository.observeChildren(it) }
-                .collect { children -> form.update { it?.copy(subtasks = children) } }
-        }
-        viewModelScope.launch { edits.receiveAsFlow().debounce(SAVE_DELAY_MS).collect { save() } }
+    }
+
+    private suspend fun open(): Entry? {
+        val id = savedId(key)
+        if (id != null) return repository.getEntry(id)?.takeIf { it.deletedAt == null }
+        return repository
+            .newEntry(Component.VTODO, repository.defaultCollection(defaultCollectionName).id)
+            .copy(summary = key.title, description = key.text)
     }
 
     fun onEvent(event: TaskEditorEvent) {
@@ -114,6 +138,7 @@ internal class TaskEditorViewModel(
             is TaskEditorEvent.RemoveSubtask ->
                 viewModelScope.launch { repository.delete(event.id) }
             TaskEditorEvent.Delete -> delete()
+            TaskEditorEvent.Retry -> if (form.value == null) load()
         }
     }
 

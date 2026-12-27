@@ -83,6 +83,7 @@ import java.time.format.FormatStyle
 import org.prauga.notes.core.model.EntryTime
 import org.prauga.notes.core.ui.AppDimens
 import org.prauga.notes.core.ui.PlainTextField
+import org.prauga.notes.core.ui.StateContent
 import org.prauga.reminders.R
 import org.prauga.reminders.list.Priority
 import org.prauga.reminders.list.dueLabel
@@ -100,6 +101,7 @@ internal fun TaskEditorScreen(
     onClose: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onEvent = viewModel::onEvent
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -107,65 +109,57 @@ internal fun TaskEditorScreen(
             }
         }
     }
-    when (val current = state) {
-        is UiState.Success ->
-            TaskEditorScaffold(
-                state = current.data,
-                onEvent = viewModel::onEvent,
-                canNotify = canNotify,
-                canScheduleExact = canScheduleExact,
-                onClose = onClose,
-            )
-        UiState.Loading,
-        is UiState.Error -> Unit
-    }
-}
-
-@Composable
-private fun TaskEditorScaffold(
-    state: TaskEditorState,
-    onEvent: (TaskEditorEvent) -> Unit,
-    canNotify: () -> Boolean,
-    canScheduleExact: () -> Boolean,
-    onClose: () -> Unit,
-) {
+    val loaded = (state as? UiState.Success)?.data
     var confirmDelete by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(title = "", onBack = onClose, compact = true) {
-                PvotTopBarAction(
-                    icon = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.delete),
-                    onClick = {
-                        if (state.saved) confirmDelete = true else onEvent(TaskEditorEvent.Delete)
-                    },
-                )
+                if (loaded != null) {
+                    PvotTopBarAction(
+                        icon = painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(R.string.delete),
+                        onClick = {
+                            if (loaded.saved) confirmDelete = true
+                            else onEvent(TaskEditorEvent.Delete)
+                        },
+                    )
+                }
             }
         }
     ) { padding ->
-        EditorContent(
+        StateContent(
             state = state,
-            onEvent = onEvent,
-            canNotify = canNotify,
-            canScheduleExact = canScheduleExact,
-            modifier =
-                Modifier.fillMaxSize()
-                    .imePadding()
-                    .verticalScroll(scroll)
-                    .padding(
-                        top = padding.calculateTopPadding(),
-                        bottom = padding.calculateBottomPadding(),
-                    )
-                    .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
-        )
+            padding = padding,
+            errorTitle = stringResource(R.string.open_error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(TaskEditorEvent.Retry) },
+            notFoundMessage = stringResource(R.string.task_deleted),
+        ) { current ->
+            EditorContent(
+                state = current,
+                onEvent = onEvent,
+                canNotify = canNotify,
+                canScheduleExact = canScheduleExact,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .imePadding()
+                        .verticalScroll(scroll)
+                        .padding(
+                            top = padding.calculateTopPadding(),
+                            bottom = padding.calculateBottomPadding(),
+                        )
+                        .padding(horizontal = AppDimens.ScreenGutter, vertical = PvotSpacing.S),
+            )
+        }
     }
     PvotDialog(
         visible = confirmDelete,
         onDismissRequest = { confirmDelete = false },
         title = stringResource(R.string.delete_task_title),
         message =
-            if (state.subtasks.isNotEmpty()) stringResource(R.string.delete_task_message) else null,
+            if (loaded?.subtasks.isNullOrEmpty()) null
+            else stringResource(R.string.delete_task_message),
         destructive = true,
     ) {
         PvotDialogAction(

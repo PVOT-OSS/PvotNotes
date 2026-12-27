@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -42,9 +43,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
-import com.prauga.pvot.coreui.PvotErrorContent
-import com.prauga.pvot.coreui.PvotLoadingContent
-import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.button.PvotFab
@@ -56,6 +54,7 @@ import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.time.Instant
 import java.time.ZoneId
 import org.prauga.notes.core.ui.AppDimens
+import org.prauga.notes.core.ui.StateContent
 import org.prauga.reminders.R
 import org.prauga.reminders.taskTitle
 
@@ -66,31 +65,7 @@ internal fun TaskListScreen(
     onNewTask: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    when (val current = state) {
-        UiState.Loading -> PvotLoadingContent()
-        is UiState.Error ->
-            PvotErrorContent(
-                title = stringResource(R.string.error_title),
-                message = stringResource(R.string.error_message),
-                onRetry = { viewModel.onEvent(TaskListEvent.Retry) },
-            )
-        is UiState.Success ->
-            TaskListScaffold(
-                state = current.data,
-                onEvent = viewModel::onEvent,
-                onOpenTask = onOpenTask,
-                onNewTask = onNewTask,
-            )
-    }
-}
-
-@Composable
-private fun TaskListScaffold(
-    state: TaskListState,
-    onEvent: (TaskListEvent) -> Unit,
-    onOpenTask: (Long) -> Unit,
-    onNewTask: () -> Unit,
-) {
+    val onEvent = viewModel::onEvent
     val listState = rememberLazyListState()
     val compact = rememberPvotTopBarCompact(listState)
     PvotScreenScaffold(
@@ -104,58 +79,75 @@ private fun TaskListScaffold(
             )
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding =
-                PaddingValues(
-                    start = PvotSpacing.L,
-                    end = PvotSpacing.L,
-                    top = padding.calculateTopPadding() + PvotSpacing.S,
-                    bottom = padding.calculateBottomPadding() + AppDimens.FabClearance,
-                ),
-            verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
-        ) {
-            item { QuickAdd(onAdd = { onEvent(TaskListEvent.QuickAdd(it)) }) }
-            if (state.sections.none { it.first != Section.COMPLETED }) {
-                item {
-                    PvotEmptyContent(
-                        message = stringResource(R.string.no_reminders),
-                        modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
-                    )
-                }
+        StateContent(
+            state = state,
+            padding = padding,
+            errorTitle = stringResource(R.string.error_title),
+            errorMessage = stringResource(R.string.error_message),
+            onRetry = { onEvent(TaskListEvent.Retry) },
+        ) { current ->
+            TaskListContent(current, listState, padding, onEvent, onOpenTask)
+        }
+    }
+}
+
+@Composable
+private fun TaskListContent(
+    state: TaskListState,
+    listState: LazyListState,
+    padding: PaddingValues,
+    onEvent: (TaskListEvent) -> Unit,
+    onOpenTask: (Long) -> Unit,
+) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                start = PvotSpacing.L,
+                end = PvotSpacing.L,
+                top = padding.calculateTopPadding() + PvotSpacing.S,
+                bottom = padding.calculateBottomPadding() + AppDimens.FabClearance,
+            ),
+        verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
+    ) {
+        item { QuickAdd(onAdd = { onEvent(TaskListEvent.QuickAdd(it)) }) }
+        if (state.sections.none { it.first != Section.COMPLETED }) {
+            item {
+                PvotEmptyContent(
+                    message = stringResource(R.string.no_reminders),
+                    modifier = Modifier.padding(top = AppDimens.EmptyStateTop),
+                )
             }
-            state.sections.forEach { (section, rows) ->
-                val completed = section == Section.COMPLETED
-                item(key = "header-$section") {
-                    SectionHeader(
-                        title =
-                            when (section) {
-                                Section.OVERDUE -> stringResource(R.string.section_overdue)
-                                Section.TODAY -> stringResource(R.string.section_today)
-                                Section.UPCOMING -> stringResource(R.string.section_upcoming)
-                                Section.NO_DATE -> stringResource(R.string.section_no_date)
-                                Section.COMPLETED ->
-                                    stringResource(R.string.section_completed, rows.size)
-                            },
-                        expanded = if (completed) state.showCompleted else null,
-                        onToggle = { onEvent(TaskListEvent.ToggleCompleted) },
+        }
+        state.sections.forEach { (section, rows) ->
+            val completed = section == Section.COMPLETED
+            item(key = "header-$section") {
+                SectionHeader(
+                    title =
+                        when (section) {
+                            Section.OVERDUE -> stringResource(R.string.section_overdue)
+                            Section.TODAY -> stringResource(R.string.section_today)
+                            Section.UPCOMING -> stringResource(R.string.section_upcoming)
+                            Section.NO_DATE -> stringResource(R.string.section_no_date)
+                            Section.COMPLETED ->
+                                stringResource(R.string.section_completed, rows.size)
+                        },
+                    expanded = if (completed) state.showCompleted else null,
+                    onToggle = { onEvent(TaskListEvent.ToggleCompleted) },
+                )
+            }
+            if (!completed || state.showCompleted) {
+                items(rows, key = { it.task.id }) { row ->
+                    TaskRowCard(
+                        row = row,
+                        overdue = section == Section.OVERDUE,
+                        now = state.now,
+                        onToggle = {
+                            onEvent(TaskListEvent.SetDone(row.task.id, row.task.completed == null))
+                        },
+                        onOpen = { onOpenTask(row.task.id) },
                     )
-                }
-                if (!completed || state.showCompleted) {
-                    items(rows, key = { it.task.id }) { row ->
-                        TaskRowCard(
-                            row = row,
-                            overdue = section == Section.OVERDUE,
-                            now = state.now,
-                            onToggle = {
-                                onEvent(
-                                    TaskListEvent.SetDone(row.task.id, row.task.completed == null)
-                                )
-                            },
-                            onOpen = { onOpenTask(row.task.id) },
-                        )
-                    }
                 }
             }
         }
