@@ -64,14 +64,15 @@ internal class EntryEditorViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, UiState.Loading)
 
-    private val closed = Channel<EntryEditorEffect>(Channel.BUFFERED)
-    val effects: Flow<EntryEditorEffect> = closed.receiveAsFlow()
+    private val effectChannel = Channel<EntryEditorEffect>(Channel.BUFFERED)
+    val effects: Flow<EntryEditorEffect> = effectChannel.receiveAsFlow()
 
     private val edits = Channel<Unit>(Channel.CONFLATED)
     private val saveLock = Mutex()
     private var entry: Entry? = null
     private var deleted = false
     private var revised = false
+    private val removedPhotos = mutableListOf<Attachment>()
 
     init {
         load()
@@ -119,6 +120,8 @@ internal class EntryEditorViewModel(
         val day = key.date?.let(::dateOrNull)
         val start = if (day == null || day == now.toLocalDate()) now else day.atTime(12, 0)
         val shared = key.image?.let { store.import(it.toUri()) }
+        if (key.image != null && shared == null)
+            effectChannel.send(EntryEditorEffect.PhotosNotAdded(1))
         return repository
             .newEntry(Component.VJOURNAL, repository.defaultCollection(defaultCollectionName).id)
             .copy(
@@ -146,6 +149,7 @@ internal class EntryEditorViewModel(
                 edit { it.copy(categories = it.categories - event.category) }
             is EntryEditorEvent.AddPhotos -> addPhotos(event.uris)
             is EntryEditorEvent.RemovePhoto -> removePhoto(event.attachment)
+            is EntryEditorEvent.RestorePhoto -> restorePhoto(event.attachment, event.index)
             EntryEditorEvent.Delete -> delete()
             EntryEditorEvent.Retry -> if (form.value == null) load()
         }
@@ -161,17 +165,32 @@ internal class EntryEditorViewModel(
     }
 
     private fun addPhotos(uris: List<Uri>) {
+        if (form.value == null) return
+        form.update { it?.copy(importing = it.importing + uris.size) }
         viewModelScope.launch {
             val imported = uris.mapNotNull { store.import(it) }
+            form.update { it?.copy(importing = it.importing - uris.size) }
             edit { it.copy(attachments = it.attachments + imported) }
+            val failed = uris.size - imported.size
+            if (failed > 0) effectChannel.send(EntryEditorEffect.PhotosNotAdded(failed))
         }
     }
 
+    // The file stays until the editor closes, so Undo can put the photo back.
     private fun removePhoto(attachment: Attachment) {
+        val index = form.value?.attachments?.indexOf(attachment) ?: return
+        if (index < 0) return
+        removedPhotos += attachment
         edit { it.copy(attachments = it.attachments - attachment) }
-        viewModelScope.launch {
-            save()
-            store.delete(listOf(attachment))
+        effectChannel.trySend(EntryEditorEffect.PhotoRemoved(attachment, index))
+    }
+
+    private fun restorePhoto(attachment: Attachment, index: Int) {
+        if (!removedPhotos.remove(attachment)) return
+        edit { state ->
+            val photos = state.attachments.toMutableList()
+            photos.add(index.coerceAtMost(photos.size), attachment)
+            state.copy(attachments = photos)
         }
     }
 
@@ -189,11 +208,15 @@ internal class EntryEditorViewModel(
                 }
             }
         }
-        closed.trySend(EntryEditorEffect.Closed)
+        effectChannel.trySend(EntryEditorEffect.Closed)
     }
 
     override fun onCleared() {
-        if (!deleted) applicationScope.launch { save() }
+        val removed = removedPhotos.toList()
+        applicationScope.launch {
+            if (!deleted) save()
+            store.delete(removed)
+        }
     }
 
     private fun edit(transform: (EntryEditorState) -> EntryEditorState) {

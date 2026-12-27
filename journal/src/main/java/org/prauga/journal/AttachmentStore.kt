@@ -20,22 +20,23 @@ internal class AttachmentStore(private val filesDir: File, private val resolver:
 
     suspend fun import(uri: Uri): Attachment? =
         withContext(Dispatchers.IO) {
-            val mime = resolver.getType(uri) ?: "image/jpeg"
-            val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "jpg"
-            val name = "${UUID.randomUUID()}.$extension"
-            val target = File(dir, name)
+            var target: File? = null
             try {
+                val mime = resolver.getType(uri) ?: "image/jpeg"
+                val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "jpg"
+                val name = "${UUID.randomUUID()}.$extension"
+                target = File(dir, name)
                 dir.mkdirs()
                 val input = resolver.openInputStream(uri) ?: return@withContext null
                 input.use { stream -> target.outputStream().use { stream.copyTo(it) } }
                 Attachment(uri = "$DIR/$name", mimeType = mime)
             } catch (e: IOException) {
                 Timber.w(e, "Couldn't copy a picked image")
-                target.delete()
+                target?.delete()
                 null
             } catch (e: SecurityException) {
                 Timber.w(e, "No access to a picked image")
-                target.delete()
+                target?.delete()
                 null
             }
         }

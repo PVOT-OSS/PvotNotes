@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -26,8 +27,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +49,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -57,6 +64,10 @@ import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotMenu
 import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
+import com.prauga.pvot.designsystem.components.PvotSnackbarHost
+import com.prauga.pvot.designsystem.components.button.PvotButton
+import com.prauga.pvot.designsystem.components.button.PvotButtonStyle
+import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.picker.PvotDatePickerDialog
 import com.prauga.pvot.designsystem.components.picker.PvotTimePickerDialog
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
@@ -66,6 +77,7 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 import org.prauga.journal.AttachmentImage
 import org.prauga.journal.R
 import org.prauga.notes.core.model.Attachment
@@ -82,14 +94,37 @@ internal fun EntryEditorScreen(
     onClose: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onEvent = viewModel::onEvent
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 EntryEditorEffect.Closed -> onClose()
+                is EntryEditorEffect.PhotoRemoved ->
+                    launch {
+                        val result =
+                            snackbar.showSnackbar(
+                                resources.getString(R.string.photo_removed),
+                                actionLabel = resources.getString(R.string.undo),
+                                duration = SnackbarDuration.Short,
+                            )
+                        if (result == SnackbarResult.ActionPerformed)
+                            onEvent(EntryEditorEvent.RestorePhoto(effect.attachment, effect.index))
+                    }
+                is EntryEditorEffect.PhotosNotAdded ->
+                    launch {
+                        snackbar.showSnackbar(
+                            resources.getQuantityString(
+                                R.plurals.photos_not_added,
+                                effect.count,
+                                effect.count,
+                            )
+                        )
+                    }
             }
         }
     }
-    val onEvent = viewModel::onEvent
     val loaded = (state as? UiState.Success)?.data
     var viewingUri by rememberSaveable { mutableStateOf<String?>(null) }
     val viewing = loaded?.attachments?.firstOrNull { it.uri == viewingUri }
@@ -99,7 +134,8 @@ internal fun EntryEditorScreen(
             PvotTopBar(title = "", onBack = onClose, compact = true) {
                 if (loaded != null) EditorActions(loaded, onEvent)
             }
-        }
+        },
+        snackbarHost = { PvotSnackbarHost(snackbar) },
     ) { padding ->
         StateContent(
             state = state,
@@ -126,25 +162,12 @@ internal fun EntryEditorScreen(
             )
         }
     }
-    viewing?.let { photo ->
-        Dialog(
-            onDismissRequest = { viewingUri = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim).clickable {
-                    viewingUri = null
-                }
-            ) {
-                AttachmentImage(
-                    file = fileOf(photo),
-                    contentDescription = stringResource(R.string.photo),
-                    maxPx = 2048,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
+    if (viewing != null && loaded != null) {
+        PhotoViewer(
+            file = fileOf(viewing),
+            label = photoLabel(loaded.attachments.indexOf(viewing), loaded.attachments.size),
+            onClose = { viewingUri = null },
+        )
     }
 }
 
@@ -255,51 +278,34 @@ private fun EditorContent(
             horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
             verticalArrangement = Arrangement.spacedBy(PvotSpacing.S),
         ) {
-            state.attachments.forEach { photo ->
-                Box(Modifier.size(AppDimens.PhotoTile)) {
-                    AttachmentImage(
-                        file = fileOf(photo),
-                        contentDescription = stringResource(R.string.photo),
-                        maxPx = 360,
-                        modifier =
-                            Modifier.fillMaxSize()
-                                .clip(RoundedCornerShape(AppDimens.PhotoCorner))
-                                .clickable { onViewPhoto(photo) },
-                    )
-                    Box(
-                        Modifier.align(Alignment.TopEnd)
-                            .size(AppDimens.TouchTarget)
-                            .clip(CircleShape)
-                            .clickable { onEvent(EntryEditorEvent.RemovePhoto(photo)) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier.size(AppDimens.PhotoRemoveBadge)
-                                .clip(CircleShape)
-                                .background(colors.surface.copy(alpha = 0.85f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.ic_close),
-                                stringResource(R.string.remove_photo),
-                                Modifier.size(AppDimens.IconS),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        AssistChip(
-            onClick = {
-                pickPhotos.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            state.attachments.forEachIndexed { index, photo ->
+                PhotoTile(
+                    file = fileOf(photo),
+                    index = index,
+                    count = state.attachments.size,
+                    onView = { onViewPhoto(photo) },
+                    onRemove =
+                        if (state.editing) {
+                            { onEvent(EntryEditorEvent.RemovePhoto(photo)) }
+                        } else {
+                            null
+                        },
                 )
-            },
-            label = { Text(stringResource(R.string.add_photos)) },
-            leadingIcon = {
-                Icon(painterResource(R.drawable.ic_add_photo), null, Modifier.size(AppDimens.IconM))
-            },
-        )
+            }
+            if (state.importing > 0) ImportingTile()
+        }
+        if (state.editing) {
+            PvotButton(
+                text = stringResource(R.string.add_photos),
+                onClick = {
+                    pickPhotos.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                style = PvotButtonStyle.Tonal,
+                icon = painterResource(R.drawable.ic_add_photo),
+            )
+        }
 
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S),
@@ -439,3 +445,98 @@ private fun TagField(onEvent: (EntryEditorEvent) -> Unit) {
 
 private fun shareText(title: String, body: String): String =
     listOf(title, body).filter { it.isNotBlank() }.joinToString("\n\n")
+
+@Composable
+private fun photoLabel(index: Int, count: Int): String =
+    stringResource(R.string.photo_of, index + 1, count)
+
+@Composable
+private fun PhotoTile(
+    file: File?,
+    index: Int,
+    count: Int,
+    onView: () -> Unit,
+    onRemove: (() -> Unit)?,
+) {
+    Box(Modifier.size(AppDimens.PhotoTile)) {
+        AttachmentImage(
+            file = file,
+            contentDescription = photoLabel(index, count),
+            maxPx = 360,
+            modifier =
+                Modifier.fillMaxSize()
+                    .clip(RoundedCornerShape(AppDimens.PhotoCorner))
+                    .clickable(onClickLabel = stringResource(R.string.view_photo), onClick = onView),
+        )
+        if (onRemove != null) {
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .size(AppDimens.TouchTarget)
+                    .clip(CircleShape)
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(AppDimens.PhotoRemoveBadge)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_close),
+                        stringResource(R.string.remove_photo, index + 1, count),
+                        Modifier.size(AppDimens.IconS),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportingTile() {
+    val label = stringResource(R.string.adding_photos)
+    Box(
+        Modifier.size(AppDimens.PhotoTile)
+            .clip(RoundedCornerShape(AppDimens.PhotoCorner))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun PhotoViewer(file: File?, label: String, onClose: () -> Unit) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = stringResource(R.string.close),
+                    onClick = onClose,
+                )
+        ) {
+            AttachmentImage(
+                file = file,
+                contentDescription = label,
+                maxPx = 2048,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+            PvotIconButton(
+                icon = painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.close),
+                onClick = onClose,
+                modifier =
+                    Modifier.align(Alignment.TopStart).safeDrawingPadding().padding(PvotSpacing.S),
+            )
+        }
+    }
+}

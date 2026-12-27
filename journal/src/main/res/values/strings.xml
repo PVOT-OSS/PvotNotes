@@ -24,8 +24,23 @@
     <string name="title">Title</string>
     <string name="body">Write about your day</string>
     <string name="add_photos">Add photos</string>
-    <string name="photo">Photo</string>
-    <string name="remove_photo">Remove photo</string>
+    <string name="photo_of">Photo %1$d of %2$d</string>
+    <string name="view_photo">View photo</string>
+    <string name="remove_photo">Remove photo %1$d of %2$d</string>
+    <string name="photo_removed">Photo removed</string>
+    <string name="adding_photos">Adding photos</string>
+    <plurals name="photos_not_added">
+        <item quantity="one">Couldn\'t add %d photo</item>
+        <item quantity="other">Couldn\'t add %d photos</item>
+    </plurals>
+    <string name="photo_unavailable">Photo unavailable</string>
+    <string name="photo_unavailable_description">%1$s, unavailable</string>
+    <string name="close">Close</string>
+    <string name="more_photos">+%1$d</string>
+    <plurals name="more_photos_description">
+        <item quantity="one">%d more photo</item>
+        <item quantity="other">%d more photos</item>
+    </plurals>
     <string name="add_tag">Add tag</string>
     <string name="edit">Edit</string>
     <string name="done">Done</string>

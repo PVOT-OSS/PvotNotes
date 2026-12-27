@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -394,10 +395,15 @@ private fun EntryCard(
             }
             if (entry.attachments.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
-                    entry.attachments.take(3).forEach { attachment ->
+                    entry.attachments.take(3).forEachIndexed { index, attachment ->
                         AttachmentImage(
                             file = fileOf(attachment),
-                            contentDescription = stringResource(R.string.photo),
+                            contentDescription =
+                                stringResource(
+                                    R.string.photo_of,
+                                    index + 1,
+                                    entry.attachments.size,
+                                ),
                             maxPx = 320,
                             modifier =
                                 Modifier.size(AppDimens.Thumbnail)
@@ -405,13 +411,17 @@ private fun EntryCard(
                         )
                     }
                     if (entry.attachments.size > 3) {
+                        val more = entry.attachments.size - 3
+                        val moreDescription =
+                            pluralStringResource(R.plurals.more_photos_description, more, more)
                         Text(
-                            "+${entry.attachments.size - 3}",
+                            stringResource(R.string.more_photos, more),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier =
                                 Modifier.align(Alignment.CenterVertically)
-                                    .padding(start = PvotSpacing.XS),
+                                    .padding(start = PvotSpacing.XS)
+                                    .semantics { contentDescription = moreDescription },
                         )
                     }
                 }
