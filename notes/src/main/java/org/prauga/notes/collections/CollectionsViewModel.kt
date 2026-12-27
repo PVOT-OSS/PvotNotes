@@ -55,7 +55,7 @@ internal class CollectionsViewModel(private val repository: EntryRepository) : V
 
     private fun delete(id: Long) {
         val collections = (state.value as? UiState.Success)?.data ?: return
-        if (collections.size <= 1) return
-        viewModelScope.launch { repository.deleteCollection(id) }
+        val moveTo = collections.firstOrNull { it.id != id }?.id ?: return
+        viewModelScope.launch { repository.deleteCollection(id, moveEntriesTo = moveTo) }
     }
 }

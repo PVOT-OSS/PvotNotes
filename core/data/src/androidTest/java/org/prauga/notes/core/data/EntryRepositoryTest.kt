@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,14 +111,21 @@ class EntryRepositoryTest {
     }
 
     @Test
-    fun deletingCollectionDeletesItsEntries() = runTest {
-        val collection = repository.defaultCollection("Notes")
+    fun deletingCollectionMovesItsEntriesToRecentlyDeleted() = runTest {
+        val kept = repository.defaultCollection("Notes")
+        val doomed = repository.saveCollection(EntryCollection(name = "Work"))
         val id =
-            repository.save(
-                repository.newEntry(Component.VJOURNAL, collection.id).copy(summary = "x")
-            )
-        repository.deleteCollection(collection.id)
-        assertNull(repository.getEntry(id))
+            repository.save(repository.newEntry(Component.VJOURNAL, doomed).copy(summary = "x"))
+        repository.deleteCollection(doomed, moveEntriesTo = kept.id)
+        val entry = repository.getEntry(id)
+        assertEquals(kept.id, entry?.collectionId)
+        assertNotNull(entry?.deletedAt)
+        assertTrue(repository.observeCollections().first().none { it.id == doomed })
+        repository.restore(id)
+        assertEquals(
+            listOf("x"),
+            repository.observeEntries(Component.VJOURNAL).first().map { it.summary },
+        )
     }
 
     @Test

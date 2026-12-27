@@ -147,6 +147,22 @@ interface EntryDao {
         return id
     }
 
+    @Query(
+        """
+        UPDATE entries SET collection_id = :to, deleted_at = COALESCE(deleted_at, :deletedAt)
+        WHERE collection_id = :from
+        """
+    )
+    suspend fun moveToTrashFromCollection(from: Long, to: Long, deletedAt: Long)
+
+    @Query("DELETE FROM collections WHERE id = :id") suspend fun deleteCollection(id: Long)
+
+    @Transaction
+    suspend fun deleteCollectionToTrash(id: Long, moveTo: Long, deletedAt: Long) {
+        moveToTrashFromCollection(id, moveTo, deletedAt)
+        deleteCollection(id)
+    }
+
     @Transaction
     suspend fun deleteWithChildren(id: Long, uid: String) {
         deleteChildren(uid)

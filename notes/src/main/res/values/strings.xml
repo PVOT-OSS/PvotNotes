@@ -37,8 +37,8 @@
         <item quantity="other">%d notes</item>
     </plurals>
     <plurals name="delete_collection_message">
-        <item quantity="one">Its %d note will be deleted too.</item>
-        <item quantity="other">Its %d notes will be deleted too.</item>
+        <item quantity="one">Its %d note will move to Recently deleted.</item>
+        <item quantity="other">Its %d notes will move to Recently deleted.</item>
     </plurals>
     <string name="error_title">Couldn\'t load your notes</string>
     <string name="error_message">Something went wrong reading the notes on this device.</string>

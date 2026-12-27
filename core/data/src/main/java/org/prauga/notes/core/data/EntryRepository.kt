@@ -61,7 +61,12 @@ class EntryRepository(
         if (collection.id == 0L) collections.insert(collection.toEntity())
         else collection.id.also { collections.update(collection.toEntity()) }
 
-    suspend fun deleteCollection(id: Long) = collections.delete(id)
+    /**
+     * Deletes a collection without losing its entries: they move to [moveEntriesTo] and into
+     * Recently deleted, so they can still be restored there.
+     */
+    suspend fun deleteCollection(id: Long, moveEntriesTo: Long) =
+        entries.deleteCollectionToTrash(id, moveEntriesTo, clock.millis())
 
     fun newEntry(component: Component, collectionId: Long): Entry {
         val now = clock.instant()
@@ -106,7 +111,9 @@ class EntryRepository(
         entries.deleteWithChildren(entry.id, entry.uid)
     }
 
-    /** Pinning and archiving arrange the list on this phone; they leave the note's revision alone. */
+    /**
+     * Pinning and archiving arrange the list on this phone; they leave the note's revision alone.
+     */
     suspend fun setPinned(id: Long, pinned: Boolean) = entries.setPinned(id, pinned)
 
     suspend fun setArchived(id: Long, archived: Boolean) = entries.setArchived(id, archived)
