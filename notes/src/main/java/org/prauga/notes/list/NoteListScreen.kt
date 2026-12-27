@@ -98,9 +98,7 @@ internal fun NoteListScreen(
     val snackbar = remember { SnackbarHostState() }
     val trashedMessage = stringResource(R.string.note_moved_to_trash)
     val archivedMessage = stringResource(R.string.note_archived)
-    val addedMessage = stringResource(R.string.note_added)
     val undo = stringResource(R.string.undo)
-    val open = stringResource(R.string.open)
     LaunchedEffect(viewModel) {
         viewModel.notice.filterNotNull().collect { notice ->
             viewModel.onEvent(NoteListEvent.NoticeShown(notice))
@@ -116,17 +114,6 @@ internal fun NoteListScreen(
             if (result == SnackbarResult.ActionPerformed) {
                 viewModel.onEvent(NoteListEvent.Undo(notice))
             }
-        }
-    }
-    LaunchedEffect(viewModel) {
-        viewModel.added.collect { id ->
-            val result =
-                snackbar.showSnackbar(
-                    addedMessage,
-                    actionLabel = open,
-                    duration = SnackbarDuration.Short,
-                )
-            if (result == SnackbarResult.ActionPerformed) onOpenNote(id)
         }
     }
     val loaded = (state as? UiState.Success)?.data

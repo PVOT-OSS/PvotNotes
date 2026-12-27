@@ -7,8 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prauga.pvot.coreui.UiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +15,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,9 +33,6 @@ internal class NoteListViewModel(
     private val notices: NoteNotices,
 ) : ViewModel() {
     val notice: StateFlow<NoteNotice?> = notices.latest
-
-    private val addedNotes = Channel<Long>(Channel.BUFFERED)
-    val added: Flow<Long> = addedNotes.receiveAsFlow()
 
     private val controls = MutableStateFlow(ListControls())
     private val attempt = MutableStateFlow(0)
@@ -137,11 +131,9 @@ internal class NoteListViewModel(
         viewModelScope.launch {
             val selected = (state.value as? UiState.Success)?.data?.selectedCollection
             val collectionId = selected ?: repository.defaultCollection(defaultCollectionName).id
-            val id =
-                repository.save(
-                    repository.newEntry(Component.VJOURNAL, collectionId).copy(summary = title)
-                )
-            addedNotes.send(id)
+            repository.save(
+                repository.newEntry(Component.VJOURNAL, collectionId).copy(summary = title)
+            )
         }
     }
 
