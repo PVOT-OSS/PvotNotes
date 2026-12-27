@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prauga.pvot.coreui.PvotEmptyContent
 import com.prauga.pvot.coreui.UiState
 import com.prauga.pvot.designsystem.components.PvotCard
+import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.PvotSegmentedControl
 import com.prauga.pvot.designsystem.components.PvotSnackbarHost
@@ -74,6 +75,7 @@ import com.prauga.pvot.designsystem.components.button.PvotIconButton
 import com.prauga.pvot.designsystem.components.button.PvotIconButtonDefaults
 import com.prauga.pvot.designsystem.components.textfield.PvotTextField
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
+import com.prauga.pvot.designsystem.navigation.PvotTopBarMenu
 import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.io.File
@@ -86,6 +88,8 @@ import java.util.Locale
 import kotlinx.coroutines.flow.filterNotNull
 import org.prauga.journal.AttachmentImage
 import org.prauga.journal.R
+import org.prauga.journal.journals.DeleteJournalDialog
+import org.prauga.journal.journals.JournalDialog
 import org.prauga.notes.core.model.Attachment
 import org.prauga.notes.core.model.Entry
 import org.prauga.notes.core.ui.AppDimens
@@ -137,11 +141,30 @@ internal fun FeedScreen(
             if (result == SnackbarResult.ActionPerformed) onOpenEntry(added.id)
         }
     }
+    LaunchedEffect(viewModel) { viewModel.closed.collect { onBack() } }
     val loaded = (state as? UiState.Success)?.data
     val listState = rememberLazyListState()
     val compact = rememberPvotTopBarCompact(listState)
+    var editingJournal by rememberSaveable { mutableStateOf(false) }
+    var deletingJournal by rememberSaveable { mutableStateOf(false) }
     PvotScreenScaffold(
-        topBar = { PvotTopBar(title = feedTitle(loaded), onBack = onBack, compact = compact) },
+        topBar = {
+            PvotTopBar(title = feedTitle(loaded), onBack = onBack, compact = compact) {
+                if (loaded?.journal != null) {
+                    PvotTopBarMenu(
+                        entries =
+                            listOf(
+                                PvotMenuItem(
+                                    label = stringResource(R.string.edit_journal),
+                                    onClick = { editingJournal = true },
+                                    icon = R.drawable.ic_edit,
+                                )
+                            ),
+                        contentDescription = stringResource(R.string.more_options),
+                    )
+                }
+            }
+        },
         snackbarHost = { PvotSnackbarHost(snackbar) },
         floatingAction = {
             PvotFab(
@@ -161,6 +184,23 @@ internal fun FeedScreen(
         ) { current ->
             FeedContent(current, listState, padding, onEvent, fileOf, onOpenEntry)
         }
+    }
+    val journal = loaded?.journal ?: return
+    if (editingJournal) {
+        JournalDialog(
+            current = journal,
+            canDelete = loaded.journalCount > 1,
+            onSave = { name, icon, color -> onEvent(FeedEvent.SaveJournal(name, icon, color)) },
+            onDelete = { deletingJournal = true },
+            onDismiss = { editingJournal = false },
+        )
+    }
+    if (deletingJournal) {
+        DeleteJournalDialog(
+            journal = journal,
+            onDelete = { onEvent(FeedEvent.DeleteJournal) },
+            onDismiss = { deletingJournal = false },
+        )
     }
 }
 

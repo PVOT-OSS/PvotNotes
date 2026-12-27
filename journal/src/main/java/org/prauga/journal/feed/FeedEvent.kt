@@ -21,4 +21,8 @@ internal sealed interface FeedEvent {
     data class TrashNoticeShown(val id: Long) : FeedEvent
 
     data class UndoTrash(val id: Long) : FeedEvent
+
+    data class SaveJournal(val name: String, val icon: String?, val color: Int?) : FeedEvent
+
+    data object DeleteJournal : FeedEvent
 }

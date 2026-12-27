@@ -50,6 +50,9 @@ internal class FeedViewModel(
     private val addedEntries = Channel<QuickEntry>(Channel.BUFFERED)
     val added: Flow<QuickEntry> = addedEntries.receiveAsFlow()
 
+    private val closedChannel = Channel<Unit>(Channel.CONFLATED)
+    val closed: Flow<Unit> = closedChannel.receiveAsFlow()
+
     private val controls = MutableStateFlow<FeedControls?>(null)
     private val attempt = MutableStateFlow(0)
 
@@ -90,6 +93,32 @@ internal class FeedViewModel(
             FeedEvent.Retry -> attempt.update { it + 1 }
             is FeedEvent.TrashNoticeShown -> notices.handled(event.id)
             is FeedEvent.UndoTrash -> viewModelScope.launch { restore(event.id) }
+            is FeedEvent.SaveJournal -> saveJournal(event)
+            FeedEvent.DeleteJournal -> deleteJournal()
+        }
+    }
+
+    private fun saveJournal(event: FeedEvent.SaveJournal) {
+        val id = journalId ?: return
+        if (event.name.isBlank()) return
+        viewModelScope.launch {
+            try {
+                journals.save(id, event.name, event.icon, event.color)
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't save journal %d", id)
+            }
+        }
+    }
+
+    private fun deleteJournal() {
+        val id = journalId ?: return
+        viewModelScope.launch {
+            try {
+                journals.delete(id)
+                closedChannel.send(Unit)
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't delete journal %d", id)
+            }
         }
     }
 

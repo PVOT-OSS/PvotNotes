@@ -3,6 +3,7 @@
 
 package org.prauga.journal.home
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.prauga.pvot.coreui.UiState
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.prauga.journal.Journals
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.Component
@@ -47,6 +49,18 @@ internal class HomeViewModel(
     fun onEvent(event: HomeEvent) {
         when (event) {
             HomeEvent.Retry -> attempt.update { it + 1 }
+            is HomeEvent.CreateJournal -> createJournal(event)
+        }
+    }
+
+    private fun createJournal(event: HomeEvent.CreateJournal) {
+        if (event.name.isBlank()) return
+        viewModelScope.launch {
+            try {
+                journals.save(0, event.name, event.icon, event.color)
+            } catch (e: SQLiteException) {
+                Timber.e(e, "Couldn't create a journal")
+            }
         }
     }
 

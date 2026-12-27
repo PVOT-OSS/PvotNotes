@@ -4,6 +4,7 @@
 package org.prauga.journal
 
 import kotlinx.coroutines.flow.first
+import org.prauga.journal.journals.firstGrapheme
 import org.prauga.notes.core.data.EntryRepository
 import org.prauga.notes.core.model.EntryCollection
 
@@ -24,4 +25,23 @@ internal class Journals(
     }
 
     suspend fun remember(id: Long) = preferences.setLastJournal(id)
+
+    suspend fun save(id: Long, name: String, icon: String?, color: Int?): Long {
+        val trimmed = name.trim()
+        require(trimmed.isNotEmpty()) { "A journal needs a name" }
+        return repository.saveCollection(
+            EntryCollection(
+                id = id,
+                name = trimmed,
+                color = color,
+                icon = icon?.let(::firstGrapheme)?.ifEmpty { null },
+            )
+        )
+    }
+
+    /** Moves the journal's entries to Recently deleted, then removes it; the only one stays. */
+    suspend fun delete(id: Long) {
+        val moveTo = repository.observeCollections().first().firstOrNull { it.id != id } ?: return
+        repository.deleteCollection(id, moveEntriesTo = moveTo.id)
+    }
 }

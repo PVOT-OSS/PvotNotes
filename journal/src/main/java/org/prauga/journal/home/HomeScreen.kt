@@ -19,6 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -37,6 +41,8 @@ import com.prauga.pvot.designsystem.components.PvotMenuItem
 import com.prauga.pvot.designsystem.components.PvotMenuSeparator
 import com.prauga.pvot.designsystem.components.PvotScreenScaffold
 import com.prauga.pvot.designsystem.components.button.PvotFab
+import com.prauga.pvot.designsystem.components.button.PvotIconButton
+import com.prauga.pvot.designsystem.components.button.PvotIconButtonDefaults
 import com.prauga.pvot.designsystem.components.list.PvotListGroup
 import com.prauga.pvot.designsystem.components.list.PvotListRow
 import com.prauga.pvot.designsystem.navigation.PvotTopBar
@@ -44,6 +50,7 @@ import com.prauga.pvot.designsystem.navigation.rememberPvotTopBarCompact
 import com.prauga.pvot.designsystem.theme.PvotSpacing
 import java.text.NumberFormat
 import org.prauga.journal.R
+import org.prauga.journal.journals.JournalDialog
 import org.prauga.journal.journals.JournalMark
 import org.prauga.notes.core.data.CollectionCount
 import org.prauga.notes.core.ui.AppDimens
@@ -60,6 +67,7 @@ internal fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
     val listState = rememberLazyListState()
+    var creating by rememberSaveable { mutableStateOf(false) }
     PvotScreenScaffold(
         topBar = {
             PvotTopBar(
@@ -101,8 +109,17 @@ internal fun HomeScreen(
             errorMessage = stringResource(R.string.error_message),
             onRetry = { onEvent(HomeEvent.Retry) },
         ) { home ->
-            HomeContent(home, listState, padding, onOpenJournal)
+            HomeContent(home, listState, padding, onOpenJournal, onNewJournal = { creating = true })
         }
+    }
+    if (creating) {
+        JournalDialog(
+            current = null,
+            canDelete = false,
+            onSave = { name, icon, color -> onEvent(HomeEvent.CreateJournal(name, icon, color)) },
+            onDelete = {},
+            onDismiss = { creating = false },
+        )
     }
 }
 
@@ -112,6 +129,7 @@ private fun HomeContent(
     listState: LazyListState,
     padding: PaddingValues,
     onOpenJournal: (Long?) -> Unit,
+    onNewJournal: () -> Unit,
 ) {
     val numbers = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
     LazyColumn(
@@ -129,10 +147,21 @@ private fun HomeContent(
         item { InsightsCard(state.insights, numbers) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(PvotSpacing.S)) {
-                PvotSectionHeader(
-                    title = stringResource(R.string.journals),
-                    modifier = Modifier.padding(horizontal = PvotSpacing.XS).semantics { heading() },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PvotSectionHeader(
+                        title = stringResource(R.string.journals),
+                        modifier =
+                            Modifier.weight(1f).padding(start = PvotSpacing.XS).semantics {
+                                heading()
+                            },
+                    )
+                    PvotIconButton(
+                        icon = painterResource(R.drawable.ic_add),
+                        contentDescription = stringResource(R.string.new_journal),
+                        onClick = onNewJournal,
+                        colors = PvotIconButtonDefaults.plainColors(),
+                    )
+                }
                 JournalList(state, numbers, onOpenJournal)
             }
         }

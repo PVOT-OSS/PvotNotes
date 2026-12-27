@@ -5,4 +5,6 @@ package org.prauga.journal.home
 
 internal sealed interface HomeEvent {
     data object Retry : HomeEvent
+
+    data class CreateJournal(val name: String, val icon: String?, val color: Int?) : HomeEvent
 }

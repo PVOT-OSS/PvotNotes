@@ -10,6 +10,19 @@
     <string name="all_entries">All entries</string>
     <string name="choose_journal">Choose journal</string>
     <string name="journals">Journals</string>
+    <string name="new_journal">New journal</string>
+    <string name="edit_journal">Edit journal</string>
+    <string name="journal_name">Name</string>
+    <string name="journal_emoji">Emoji</string>
+    <string name="journal_emoji_hint">Optional. Shown in place of the colour dot.</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete_journal_title">Delete %1$s?</string>
+    <string name="delete_empty_journal_message">This journal has no entries.</string>
+    <plurals name="delete_journal_message">
+        <item quantity="one">Its %d entry will move to Recently deleted.</item>
+        <item quantity="other">Its %d entries will move to Recently deleted.</item>
+    </plurals>
     <plurals name="entry_count">
         <item quantity="one">%1$s entry</item>
         <item quantity="other">%1$s entries</item>
