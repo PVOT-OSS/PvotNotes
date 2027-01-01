@@ -83,8 +83,55 @@ object MarkdownParser {
         }
         code?.let { blocks += MarkdownBlock.Code(it.joinToString("\n")) }
         flush()
-        return blocks
+        return arrangeTasks(blocks)
     }
+
+    /** Keeps completed checklist items below the open ones without breaking their nesting. */
+    private fun arrangeTasks(blocks: List<MarkdownBlock>): List<MarkdownBlock> {
+        val arranged = mutableListOf<MarkdownBlock>()
+        var index = 0
+        while (index < blocks.size) {
+            if (blocks[index] !is MarkdownBlock.Task) {
+                arranged += blocks[index]
+                index++
+                continue
+            }
+            var end = index + 1
+            while (end < blocks.size && blocks[end] is MarkdownBlock.Task) end++
+            val run = blocks.subList(index, end).map { it as MarkdownBlock.Task }
+            arranged += flatten(arrangeSiblings(nest(run)))
+            index = end
+        }
+        return arranged
+    }
+
+    private class TaskNode(
+        val task: MarkdownBlock.Task,
+        val children: MutableList<TaskNode> = mutableListOf(),
+    )
+
+    private fun nest(tasks: List<MarkdownBlock.Task>): List<TaskNode> {
+        val roots = mutableListOf<TaskNode>()
+        val open = ArrayDeque<TaskNode>()
+        for (task in tasks) {
+            while (open.isNotEmpty() && open.last().task.indent >= task.indent) open.removeLast()
+            val node = TaskNode(task)
+            if (open.isEmpty()) roots += node else open.last().children += node
+            open.addLast(node)
+        }
+        return roots
+    }
+
+    private fun arrangeSiblings(nodes: List<TaskNode>): List<TaskNode> {
+        val arranged =
+            nodes.map { node ->
+                TaskNode(node.task, arrangeSiblings(node.children).toMutableList())
+            }
+        return arranged.filterNot { it.task.checked } + arranged.filter { it.task.checked }
+    }
+
+    private fun flatten(nodes: List<TaskNode>): List<MarkdownBlock.Task> =
+        nodes.flatMap { node -> listOf(node.task) + flatten(node.children) }
 
     fun parseInline(text: String): List<MarkdownSpan> {
         val spans = mutableListOf<MarkdownSpan>()
